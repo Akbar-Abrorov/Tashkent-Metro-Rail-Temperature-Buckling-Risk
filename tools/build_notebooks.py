@@ -108,7 +108,9 @@ Tashkent. The most likely candidates:
 days with air >= 41 C the rail peaks at about 60 C on average (the middle of what the metro reported).""",
     """cal = json.loads((ROOT/'outputs/calibration_tashkent.json').read_text())
 print(json.dumps({k: v for k, v in cal.items() if k != 'bisection_history'}, indent=2))""",
-    """md:**Important limitation (say this in the paper):** G is fitted to *two reported events*, not to measured rail data.
+    """md:**Next step:** notebook 4 replaces G with real physics (hot deck, diffuse light, cold sky) and gives uncertainty ranges.
+
+**Important limitation (say this in the paper):** G is fitted to *two reported events*, not to measured rail data.
 It is a lumped correction, not a physical constant. With real rail measurements it must be re-fitted - that is the
 next step of the research plan.""",
     """from IPython.display import Image
@@ -138,7 +140,7 @@ This reproduces the exercises from the Korean lab's course (CheolJ, handouts 2-3
 | Split | random 70/30 | **by time, 60/20/20** (train / validation / test) |
 | Scores | MAE, RMSE, R2 | + error on hot hours + how well it flags >55 C hours |
 
-**Target (what we predict):** the rail temperature from the locally-tuned physical model (notebook 2), track east-west.
+**Target (what we predict):** the rail temperature from the tuned extended-physics model **v3** (notebook 4), track east-west.
 There are no measured Tashkent rail temperatures yet - when there are, the same code runs on them.
 
 **ML words, quickly**
@@ -148,7 +150,7 @@ There are no measured Tashkent rail temperatures yet - when there are, the same 
 - *MAE*: average error in C. *RMSE*: like MAE but punishes big errors more. *R2*: share of the ups and downs the model explains (1 = perfect).""",
     SETUP + "\nimport korean_recipe as kr",
     """df = kr.load_dataset(ROOT/'data/raw/tashkent_weather_2023-06-01_2026-01-01.csv',
-                     ROOT/'data/processed/railtemp_calibrated_R65_az90.csv')
+                     ROOT/'data/processed/rail_v3_R65_az90.csv', 'rail_temp_c')
 tr, va, te = kr.chronological_split(df)
 for name, part in [('train', tr), ('validation', va), ('test', te)]:
     print(f'{name:10s} {part.index.min().date()} -> {part.index.max().date()}  {len(part):6d} hours, hours > 55 C: {(part.target > 55).sum()}')""",
@@ -182,7 +184,7 @@ for name, model in kr.make_models().items():
     rows.append({'model': name, **kr.metrics(te.target, pred), 'train_seconds': secs})
 test = pd.DataFrame(rows); test.to_csv(ROOT/'outputs/korean_recipe_test.csv', index=False); test.round(3)""",
     """week = te.target.loc['2025-07-01':'2025-07-07']
-plt.figure(figsize=(10,4)); plt.plot(week.index, week.values, 'k', lw=2, label='target (tuned physical model)')
+plt.figure(figsize=(10,4)); plt.plot(week.index, week.values, 'k', lw=2, label='target (tuned physics v3)')
 best_name = test.sort_values('RMSE').model.iloc[0]
 plt.plot(week.index, pd.Series(preds[best_name], index=te.index).loc[week.index], '--', label=best_name)
 plt.axhline(55, color='red', lw=1, ls=':'); plt.legend(); plt.ylabel('C'); plt.title('One test week'); plt.show()""",
@@ -200,6 +202,124 @@ imp.plot.barh(figsize=(6,4), title='Feature importance (Random Forest)'); plt.sh
   `precision_55` (share of alarms that were real).""",
 ])
 
-for name, n in [("01_data_and_events.ipynb", nb1), ("02_physical_model_tuning.ipynb", nb2), ("03_korean_recipe_ml.ipynb", nb3)]:
+nb4 = nb([
+    """md:# 4. Adding the missing physics, with uncertainty ranges (model v3)
+
+Notebook 2 closed the gap with one correction factor (G = 1.26). That works but explains nothing.
+Here we add the heat sources the Korean model leaves out, which matter on an **elevated concrete viaduct in a hot, sunny city**:
+
+1. **Diffuse sky light** on the upper half of the rail (the original counts only the direct sun beam).
+2. **The hot deck underneath.** Concrete in the sun gets much hotter than the air and radiates heat up onto the rail.
+   We model its surface as air + beta x sunlight (beta = 0.02 means about 18 C hotter than air at 900 W/m2).
+3. **The cold sky above.** The upper half of the rail radiates to a sky that is colder than the air (Swinbank 1963).
+
+`src/rail_physics.py` re-implements the railtemp heat balance in numpy, about 300 times faster.
+That speed lets us run hundreds of simulations, so every result comes as a range.""",
+    SETUP + "\nimport rail_physics as rp",
+    """md:## 4.1 Check: the fast solver reproduces railtemp exactly""",
+    """df = rp.load_inputs(90)
+s = rp.simulate(df, rp.Params(), t0=df.air_temp_c.iloc[0])
+print('max difference vs railtemp package:', round((s - df.Tr_cnu_reference).abs().max(), 5), 'C over', len(s), 'hours')""",
+    """md:## 4.2 Monte Carlo: 400 plausible settings, weighted by what the metro reported
+Each uncertain setting is drawn from a realistic range (absorptivity 0.80-0.95, rail-level wind 50-100 % of
+station wind, deck excess beta 0-0.035, sky view 40-60 %). Settings that put hot-day rail peaks near the reported
+~60 C get more weight (a Gaussian weight, sd 3 C).""",
+    """pd.read_csv(ROOT/'outputs/mc_summary.csv').round(3)""",
+    """from IPython.display import Image
+Image(filename=str(ROOT/'outputs/plots/mc_posterior.png'))""",
+    """md:**What this shows**
+- The added physics moves hot-day rail peaks from 47.8 C (published model) to about **57 C** (90 % range 54-60 C).
+  That closes most of the gap with real physics, without a fudge factor.
+- To reach the reported ~60 C, the settings must sit at the hot end of their ranges: a hot deck (beta ~0.026),
+  high absorptivity and calm air at rail level. That tells us what to measure first.
+- Nothing plausible reaches the **65 C** reported on 22 July 2022. Either that reading was a local hot spot
+  ("rails and steel parts"), or something else adds heat there. That's a good discussion point for the paper.
+- Days per summer above 55 C: **about 15 (90 % range 3-37)**. Model v2 gave 31-52. Both say restrictions are a
+  regular summer event, but the range is wide. Real measurements would narrow it.""",
+    """md:## 4.3 Model v3: the median settings""",
+    """print(json.dumps(json.loads((ROOT/'outputs/physics_v3_params.json').read_text()), indent=2))""",
+    """md:## 4.4 If summers get hotter
+Same weighted settings, with every hour's air temperature raised by 1 or 2 C (the deck follows).""",
+    """pd.read_csv(ROOT/'outputs/climate_scenarios.csv', index_col=0).filter(like='days_over_55').round(1)""",
+    """Image(filename=str(ROOT/'outputs/plots/climate_scenarios.png'))""",
+    """md:Each +1 C of summer warming adds roughly **6-7 restriction days per summer** (median). +2 C roughly doubles today's
+number. July 2026 already set heat records in Uzbekistan, so this is not hypothetical.""",
+])
+
+nb5 = nb([
+    """md:# 5. Faithful replication of Hong, Park & Cho (2021) on Tashkent data
+
+Notebook 3 followed the lab's *course*. This one follows the *paper* step by step:
+
+| Paper (Sensors 2021) | Here |
+|---|---|
+| Features: air temp, rainfall, wind, cloud, humidity + TSI, solar azimuth, altitude | same (sun features from their own code) |
+| Models: XGBoost, SVM (RBF), RF, ANN (1 hidden layer, ReLU, Adam, lr 0.05, batch 100), PR2 | same |
+| GridSearchCV, 5-fold | same (tuned on the first split, reused for the others) |
+| Random 70/30 split, 5 repeats, averaged | same **+ a chronological split** |
+| MAE / R2 / RMSE, whole range and > 40 C; error range | same + catching hours above 55 C |
+| Comparison with Hunt (1.5 x air) | same + US rule (air + 17 C) |
+| XGBoost feature importance | same + importance by temperature range |
+
+Target: tuned physics v3, east-west track (no measured Tashkent data yet).""",
+    SETUP,
+    """s = pd.read_csv(ROOT/'outputs/hong2021_summary.csv')
+s[['protocol','features','model','MAE','RMSE','R2','RMSE_high','R2_high','error_range_C','recall_55']].round(3)""",
+    """md:### Paper's results vs ours (weather + solar, random split)""",
+    """paper = pd.DataFrame({'model':['XGBoost','RF'], 'paper_RMSE':[0.518, None], 'paper_R2':[0.9984, None],
+                      'paper_RMSE_high':[0.771, 0.927], 'paper_R2_high':[0.9415, 0.9199]})
+ours = s[(s.protocol.str.startswith('paper')) & (s.features=='weather + solar') & s.model.isin(['XGBoost','RF'])][['model','RMSE','R2','RMSE_high','R2_high']]
+paper.merge(ours, on='model').round(4)""",
+    """md:### Do the solar features matter in the hot range? (paper: XGBoost R2 above 40 C fell from 0.94 to 0.72 without them)""",
+    """s[s.model=='XGBoost'][['protocol','features','RMSE','R2_high','RMSE_high']].round(3)""",
+    """md:### Random split vs chronological split
+A random split scatters neighbouring hours between training and test, so with real (noisy, autocorrelated) measurements
+the model has effectively "seen" the test hours and scores look better than they will be in use. The chronological split
+is the honest test of predicting the future. Here both give similar scores, because our target is a smooth simulation
+(the same weather always gives the same rail temperature). Expect a bigger gap once real measured data are used, and
+report the chronological numbers.""",
+    """s.pivot_table(index=['features','model'], columns='protocol', values='RMSE').round(3)""",
+    """md:### Empirical rules (daily maximum)""",
+    """pd.read_csv(ROOT/'outputs/hong2021_empirical_baselines.csv').round(3)""",
+    """md:### Feature importance (XGBoost), and by temperature range""",
+    """imp = pd.read_csv(ROOT/'outputs/hong2021_xgb_importance.csv', index_col=0).iloc[:,0]
+print(imp.round(3)); pd.read_csv(ROOT/'outputs/hong2021_importance_by_range.csv', index_col=0).round(3)""",
+    """md:**Reading this:** in the paper TSI ranked first, then azimuth, then altitude. In Tashkent, air temperature ranks first
+and sun altitude second; TSI adds little, because it only changes slowly through the year (by about 3 %).
+By temperature range, the sun features (altitude + azimuth) matter about twice as much at 20-40 C and above 40 C as
+below 20 C. Above 40 C **wind** also becomes important: on the hottest days, wind cooling decides how far the rail
+climbs above 55 C.""",
+])
+
+nb6 = nb([
+    """md:# 6. Using the model: early warning, passenger impact
+
+## 6.1 Day-ahead warning (the Korean team's TSLAM idea)
+Hong et al. fed 3-hourly weather forecasts (up to 64 h ahead) into their XGBoost model to warn of speed restrictions.
+We have no archive of past Tashkent forecasts, so we **simulate** forecasts: the observed weather sampled every 3 h,
+plus realistic errors that grow with lead time (air temperature sd 1.0 / 1.6 / 2.0 / 2.3 C). The model is trained on
+2023-24 and tested on summer 2025.""",
+    SETUP,
+    """ew = pd.read_csv(ROOT/'outputs/early_warning_scores.csv'); ew.round(3)""",
+    """from IPython.display import Image
+Image(filename=str(ROOT/'outputs/plots/early_warning.png'))""",
+    """md:**How to read this.** POD is the share of restriction days that got a warning. FAR is the share of warnings that were false alarms.
+Warning exactly at 55 C misses about half the restriction days, because forecasts and 3-hourly steps smooth the peak.
+A **2 C safety margin (warn at 53 C)** catches about 80-87 % of restriction days, even 64 h ahead, at the cost of
+about half the warnings being false alarms. A 4 C margin catches ~95 %. The metro can pick the trade-off.
+
+## 6.2 What restrictions cost passengers (upper bound)
+Ring line 21.9 km. Slowing from 60 to 40 km/h adds at most 0.5 min per km, so **up to ~11 min per end-to-end trip**.""",
+    """pi = pd.read_csv(ROOT/'outputs/passenger_impact.csv'); pi""",
+    """pi.groupby('azimuth_deg')[['physics_restricted_hours','restriction_days','metro_practice_restricted_hours']].mean().round(0)""",
+    """md:Physically, the rail is above 55 C for only a few hours per hot day (about 25-90 hours per summer). The metro's
+blanket rule ("every day until 18:00") restricts roughly **5-8 times longer** than the physics requires. A forecast-based,
+hour-by-hour warning could give much of that time back. That's the practical argument for this research.
+(Note: most of the ring line was closed for track work in summer 2025, so the 2025 rows are hypothetical.)""",
+])
+
+for name, n in [("01_data_and_events.ipynb", nb1), ("02_physical_model_tuning.ipynb", nb2), ("03_korean_recipe_ml.ipynb", nb3),
+                ("04_extended_physics_uncertainty.ipynb", nb4), ("05_hong2021_replication.ipynb", nb5),
+                ("06_early_warning_and_impact.ipynb", nb6)]:
     nbf.write(n, NB / name)
     print("wrote", NB / name)
