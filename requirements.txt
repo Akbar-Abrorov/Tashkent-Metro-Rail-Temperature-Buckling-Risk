@@ -7,3 +7,9 @@ xgboost==3.4.1
 torch==2.14.0
 matplotlib==3.11.1
 joblib==1.6.0
+# added Nov 2026
+railtemp @ git+https://github.com/aryvini/railtemp.git
+pysolar
+pytz
+jupyter
+nbformat

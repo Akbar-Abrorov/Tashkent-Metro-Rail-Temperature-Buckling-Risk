@@ -1,0 +1,48 @@
+{
+  "simulate_params": {
+    "solar_absorptivity": 0.95,
+    "exclude_foot_base": true,
+    "wind_factor": 0.6,
+    "solar_input": "ghi",
+    "solar_gain": 1.2617,
+    "profile_name": "R65"
+  },
+  "target": "mean daily rail max = 60.0 C on days with air max >= 41.0 C",
+  "achieved_hot_day_mean_c": 59.98,
+  "hot_days": 16,
+  "summer_days_over_55": 125,
+  "summer_days_over_65": 0,
+  "summer_days_total": 276,
+  "best_physical_only_hot_day_mean_c": 55.64,
+  "bisection_history": [
+    {
+      "solar_gain": 1.5,
+      "hot_day_rail_max_mean": 63.909786511447834
+    },
+    {
+      "solar_gain": 1.25,
+      "hot_day_rail_max_mean": 59.78907689349063
+    },
+    {
+      "solar_gain": 1.375,
+      "hot_day_rail_max_mean": 61.85327204708949
+    },
+    {
+      "solar_gain": 1.3125,
+      "hot_day_rail_max_mean": 60.82213559285507
+    },
+    {
+      "solar_gain": 1.28125,
+      "hot_day_rail_max_mean": 60.30584665296185
+    },
+    {
+      "solar_gain": 1.265625,
+      "hot_day_rail_max_mean": 60.04752189179227
+    },
+    {
+      "solar_gain": 1.2578125,
+      "hot_day_rail_max_mean": 59.91831442429627
+    }
+  ],
+  "evidence": "data/events/tashkent_metro_heat_events.csv (2022-07-22: 65 C; 2026-07-15..19: >55 C at air 40-44 C)"
+}
