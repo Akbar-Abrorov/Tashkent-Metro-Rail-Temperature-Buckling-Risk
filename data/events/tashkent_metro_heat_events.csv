@@ -1,0 +1,10 @@
+date,event_type,lines,speed_limit_kmh,hours,rail_temp_reported_c,air_temp_reported_c,source_url,notes
+2021-06-02,speed_restriction,Circle (elevated ring),30-35,until 18:00,,,https://qalampir.uz/uz/news/toshkent-yerusti-metrosida-%D2%B3arakat-tezligi-cheklanadi-39970,"Metro press release; start/end dates not stated"
+2022-06-27,speed_restriction,Elevated lines (Circle + Sergeli),reduced (value not stated),12:00-18:00,,,https://www.gazeta.uz/ru/2022/06/27/metro/,"Intercity trains also slowed 25-29 June 2022 (Uzbekistan Railways)"
+2022-07-20,speed_restriction,Elevated Circle + Sergeli; Chilonzor underground Olmazor-Buyuk Ipak Yoli 40 km/h,40,during high air temperature,,,https://www.spot.uz/oz/2022/07/20/metropolitan-tashkent/,"Rules cited: >55C slow down; 60C 40 km/h; 65C 25 km/h; 70C stop"
+2022-07-22,speed_restriction,Elevated Circle + Sergeli,25,14:00-18:00,65,,https://www.spot.uz/oz/2022/07/22/metropolitan/,"Metro: rails and steel parts reached +65C"
+2023-06-01,warning,Elevated Circle + Sergeli,40/25/stop by rule,,70 (possible),,https://www.gazeta.uz/oz/2023/06/01/subway-speed/,"Seasonal warning: rails may reach +70C; restates the 55/60/65/70C rule"
+2025-06-08,line_closed,Elevated Circle (stages),n/a,all day,,,https://kun.uz/en/news/2025/06/25/transport-prosecutor-flags-issues-in-tashkent-metro-overhaul-project,"Rails and sleepers replaced; sections closed 8 Jun - Oct 2025; full line reopened 1 Nov 2025"
+2025-11-01,line_reopened,Elevated Circle,n/a,,,,https://kun.uz/en/news/2025/11/01/tashkent-metros-overground-circle-line-opens-to-passengers,"Line fully back in service"
+2026-07-15,speed_restriction,All elevated lines,40 (from 60),daily until 18:00,>55,40-43 (forecast 15-17 Jul),https://www.gazeta.uz/ru/2026/07/14/metro/,"Rails above permitted +55C; waits up to 14 min. Air forecast: https://gov.uz/ru/hydromet/news/view/192131"
+2026-07-19,heat_peak,All elevated lines (restriction in force),40,until 18:00,,44.3 (observed),https://anhor.uz/ru/ekologiya/gorod-bez-teni-tashkent-ekstremalnaya-zhara-klimaticheskie-ubezhishcha,"Tashkent 44.3C, 0.3C below all-time record"

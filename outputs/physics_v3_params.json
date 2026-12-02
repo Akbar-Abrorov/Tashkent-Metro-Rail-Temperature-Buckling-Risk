@@ -1,0 +1,17 @@
+{
+  "params": {
+    "absorptivity": 0.8943253920168067,
+    "rail_emissivity": 0.7,
+    "ambient_emissivity": 0.5,
+    "wind_factor": 0.6889381932292902,
+    "exclude_foot_base": true,
+    "solar_input": "dni",
+    "solar_gain": 1.0,
+    "extended": true,
+    "f_up": 0.49874711123769405,
+    "deck_beta": 0.02639294981280496,
+    "air_offset_c": 0.0
+  },
+  "note": "posterior-median settings of the extended physics model (src/physics_uncertainty.py)",
+  "hot_day_rail_max_mean": 57.372656918100944
+}

@@ -19,26 +19,20 @@ to run over the full range (in practice this takes only ~30s per ~22k rows
 on this machine -- the per-row Python loop turned out not to be a scaling
 problem for an hourly dataset of this size).
 
-WHERE THIS MODEL IS EVEN PHYSICALLY APPLICABLE (a scope correction, not a
-footnote -- see README.md "Physical models" and "Known limitations"):
-Solar rail-surface heating, the entire premise of this model, is only a real
-phenomenon on EXPOSED (at-grade or elevated) track. Per Wikipedia, Tashkent
-Metro's three original lines (Chilonzor/red, O'zbekiston/blue,
-Yunusobod/green) run entirely in underground tunnels (8-25 m deep) -- rail
-temperature there is governed by the tunnel thermal environment, not solar
-heat balance, and this model does not apply to them at all. The one
-Tashkent Metro line this model's physics is actually relevant to is the
-Circle Line (gold), under construction since 2020, designed as a ~52 km
-ring with ~50.5 km on elevated overpasses. This project was never told
-which specific line/segment its weather station's readings should be
-paired with, so it should be read as "what would an exposed Tashkent-area
-rail segment's temperature look like," not as a statement about any
-specific currently-operating underground line.
+WHERE THIS MODEL APPLIES:
+Solar rail heating only matters on EXPOSED track. Tashkent Metro's exposed
+track is the elevated "30 Years of Independence" line (the ring / Circle
+Line, in service since Aug 2020, fully reopened 1 Nov 2025 after rail and
+sleeper replacement) and the elevated Sergeli line (Dec 2020). The metro
+itself slows trains there when rails pass +55 C (see
+data/events/tashkent_metro_heat_events.csv). The underground lines are out
+of scope.
 
 MODELING CHOICES (all documented, none hidden):
-- Rail profile: UIC60 (bundled with the package). The exact profile used on
-  Tashkent Metro track is not known to this project; UIC60 is the closest
-  widely-used standard mainline/metro rail profile. `cross_area` (steel
+- Rail profile: R65 by default (data/rail_profiles/R65.csv, built by
+  make_r65_profile.py): 1520 mm Russian-standard track commissioned by
+  Uzbekistan Railways, whose standard rail is GOST R65. UIC60 (bundled with
+  the package) is still available via --profile UIC60 for comparison. `cross_area` (steel
   cross-sectional area) and `convection_area`/`radiation_area` (exposed
   surface area per 1 m of rail) are computed directly from the UIC60 profile
   coordinates shipped with the package (shoelace polygon area / polygon
@@ -81,10 +75,26 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytz
+import railtemp.railtemp as _rt
 from railtemp.railtemp import CNU, Rail, RailMaterial, WeatherData
-from railtemp.utils import load_section_coordinates
+from railtemp.utils import load_section_coordinates as _pkg_load_section_coordinates
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+LOCAL_PROFILE_DIR = PROJECT_ROOT / "data" / "rail_profiles"
+
+
+def load_section_coordinates(name: str) -> pd.DataFrame:
+    """Project profiles (data/rail_profiles/<name>.csv, e.g. R65) first,
+    then the railtemp package's bundled UIC profiles."""
+    local = LOCAL_PROFILE_DIR / f"{name}.csv"
+    if local.exists():
+        return pd.read_csv(local)
+    return _pkg_load_section_coordinates(name)
+
+
+# railtemp's Rail class loads its outline by name through this function;
+# point it at the version above so local profiles like R65 work too.
+_rt.load_section_coordinates = load_section_coordinates
 DEFAULT_RAW_WEATHER_CSV = PROJECT_ROOT / "data" / "raw" / "tashkent_weather_2023-06-01_2023-09-01.csv"
 
 STATION_LAT = 41.2667
@@ -92,7 +102,7 @@ STATION_LON = 69.2667
 STATION_ELEVATION_M = 489
 STATION_TZ = "Asia/Tashkent"
 
-RAIL_PROFILE_NAME = "UIC60"
+RAIL_PROFILE_NAME = "R65"
 TRACK_AZIMUTH_DEG = 90.0  # assumption: east-west orientation, unknown for this corridor
 AMBIENT_EMISSIVITY = 0.5  # assumption: same value used in the package's own worked example
 SOLAR_ABSORPTIVITY = 0.8  # matches src/physical_model.py DEFAULT_ABSORPTIVITY
@@ -116,7 +126,10 @@ def polygon_area_and_perimeter(x: np.ndarray, z: np.ndarray) -> tuple[float, flo
     return area, perimeter
 
 
-def rail_geometry_from_profile(name: str) -> tuple[float, float, float]:
+FOOT_WIDTH_M = 0.150  # R65 and UIC60 both have a 150 mm foot
+
+
+def rail_geometry_from_profile(name: str, exclude_foot_base: bool = False) -> tuple[float, float, float]:
     """Compute (cross_area, convection_area, radiation_area) for a 1 m rail
     segment directly from the package's bundled cross-section coordinates,
     instead of guessing or copying another profile's numbers.
@@ -128,6 +141,10 @@ def rail_geometry_from_profile(name: str) -> tuple[float, float, float]:
     )
     # Perimeter x 1 m length = exposed surface area per 1 m of rail, used for
     # both convective and radiative exchange.
+    if exclude_foot_base:
+        # The underside of the foot sits on pads/sleepers, so it exchanges
+        # little heat with the air. Used as a local-tuning option.
+        perimeter -= FOOT_WIDTH_M
     return area, perimeter, perimeter
 
 
@@ -139,7 +156,9 @@ def load_weather(raw_weather_csv: Path) -> pd.DataFrame:
     df.index = df.index.tz_localize(None)
     # Real observed cloud cover now reduces the clear-sky DNI fed into the
     # simulation -- see kasten_czeplak_transmittance()'s docstring above.
-    df["cloudy_dni_wm2"] = df["clearsky_dni_wm2"] * kasten_czeplak_transmittance(df["cloud_cover_okta"])
+    kc = kasten_czeplak_transmittance(df["cloud_cover_okta"])
+    df["cloudy_dni_wm2"] = df["clearsky_dni_wm2"] * kc
+    df["cloudy_ghi_wm2"] = df["clearsky_ghi_wm2"] * kc
     return df
 
 
@@ -151,6 +170,10 @@ def simulate(
     ambient_emissivity: float = AMBIENT_EMISSIVITY,
     solar_absorptivity: float = SOLAR_ABSORPTIVITY,
     rail_emissivity: float = RAIL_EMISSIVITY,
+    exclude_foot_base: bool = False,
+    wind_factor: float = 1.0,
+    solar_input: str = "dni",
+    solar_gain: float = 1.0,
     quiet: bool = False,
 ) -> pd.Series:
     """Run the CNU transient simulation for one parameter combination.
@@ -158,7 +181,7 @@ def simulate(
     Exposed as a function (not just the CLI `main()` below) so
     sensitivity.py can call it repeatedly with different parameters without
     re-deriving rail geometry or re-parsing weather each time."""
-    cross_area, convection_area, radiation_area = rail_geometry_from_profile(profile_name)
+    cross_area, convection_area, radiation_area = rail_geometry_from_profile(profile_name, exclude_foot_base)
 
     material = RailMaterial(density=7850.0, solar_absort=solar_absorptivity, emissivity=rail_emissivity)
     rail = Rail(
@@ -174,10 +197,18 @@ def simulate(
         material=material,
     )
 
+    # solar_input="ghi" feeds cloud-adjusted GLOBAL horizontal irradiance,
+    # which is what the original CNU papers measured with a pyranometer;
+    # "dni" (default, earlier choice) feeds the direct beam only.
+    sr_col = {"dni": "cloudy_dni_wm2", "ghi": "cloudy_ghi_wm2"}[solar_input]
+    # wind_factor scales the 10 m station wind down to rail level
+    # (wind near the deck is slower than at the 10 m mast).
     weather = WeatherData(
-        solar_radiation=df["cloudy_dni_wm2"].rename("SR"),
+        # solar_gain: lumped local-calibration factor on the solar input
+        # (1.0 = model as published); see tools/railtemp_cnu/calibrate_gain.py.
+        solar_radiation=(df[sr_col] * solar_gain).rename("SR"),
         ambient_temperature=df["air_temp_c"].rename("Tamb"),
-        wind_velocity=df["wind_speed_ms"].rename("Wv"),
+        wind_velocity=(df["wind_speed_ms"] * wind_factor).rename("Wv"),
         timezone=pytz.timezone(STATION_TZ),
     )
 
@@ -197,31 +228,54 @@ def simulate(
 
 
 def main() -> None:
-    raw_weather_csv = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_RAW_WEATHER_CSV
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    ap.add_argument("weather_csv", nargs="?", default=str(DEFAULT_RAW_WEATHER_CSV))
+    ap.add_argument("--profile", default=RAIL_PROFILE_NAME)
+    ap.add_argument("--azimuth", type=float, default=TRACK_AZIMUTH_DEG)
+    ap.add_argument("--absorptivity", type=float, default=SOLAR_ABSORPTIVITY)
+    ap.add_argument("--ambient-emissivity", type=float, default=AMBIENT_EMISSIVITY)
+    ap.add_argument("--exclude-foot-base", action="store_true")
+    ap.add_argument("--wind-factor", type=float, default=1.0)
+    ap.add_argument("--solar-input", choices=["dni", "ghi"], default="dni")
+    ap.add_argument("--solar-gain", type=float, default=1.0)
+    ap.add_argument("--calibrated", action="store_true",
+                    help="use the settings saved in outputs/calibration_tashkent.json")
+    ap.add_argument("--out", default=None, help="output CSV (default: data/processed/railtemp_cnu_baseline_<range>.csv)")
+    args = ap.parse_args()
+
+    raw_weather_csv = Path(args.weather_csv)
     if not raw_weather_csv.exists():
         sys.exit(f"Missing weather CSV: {raw_weather_csv}. Run src/fetch_weather.py first.")
-
-    out_csv = (
-        PROJECT_ROOT / "data" / "processed" / f"railtemp_cnu_baseline_{raw_weather_csv.stem.removeprefix('tashkent_weather_')}.csv"
+    out_csv = Path(args.out) if args.out else (
+        PROJECT_ROOT / "data" / "processed"
+        / f"railtemp_cnu_baseline_{raw_weather_csv.stem.removeprefix('tashkent_weather_')}.csv"
     )
 
     print(f"Loading weather data from: {raw_weather_csv}")
     df = load_weather(raw_weather_csv)
     print(f"Loaded {len(df)} hourly rows, {df.index.min()} to {df.index.max()}")
+    cross_area, convection_area, _ = rail_geometry_from_profile(args.profile, args.exclude_foot_base)
+    print(f"{args.profile}: cross_area={cross_area * 1e4:.2f} cm^2, exposed perimeter={convection_area:.3f} m")
 
-    cross_area, convection_area, _radiation_area = rail_geometry_from_profile(RAIL_PROFILE_NAME)
-    print(
-        f"{RAIL_PROFILE_NAME} geometry (from bundled profile coordinates): "
-        f"cross_area={cross_area:.6f} m^2, convection_area=radiation_area="
-        f"{convection_area:.6f} m^2 per 1 m rail length"
+    params = dict(
+        profile_name=args.profile, azimuth_deg=args.azimuth,
+        solar_absorptivity=args.absorptivity, ambient_emissivity=args.ambient_emissivity,
+        exclude_foot_base=args.exclude_foot_base, wind_factor=args.wind_factor,
+        solar_input=args.solar_input, solar_gain=args.solar_gain,
     )
-
-    result = simulate(df)
+    if args.calibrated:
+        import json
+        cal = json.loads((PROJECT_ROOT / "outputs" / "calibration_tashkent.json").read_text())
+        params.update(cal["simulate_params"])
+        params["azimuth_deg"] = args.azimuth
+    print("Settings:", params)
+    result = simulate(df, **params)
     print(result.describe().round(2).to_string())
-
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     result.to_frame().to_csv(out_csv)
-    print(f"Saved RailTemp/CNU baseline to: {out_csv}")
+    print(f"Saved RailTemp/CNU output to: {out_csv}")
 
 
 if __name__ == "__main__":

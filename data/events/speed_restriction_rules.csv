@@ -1,0 +1,6 @@
+rail_temp_min_c,rail_temp_max_c,max_speed_kmh,rule_text
+-inf,55,60,normal operation (design speed on elevated lines)
+55,60,40,above +55C speed must be reduced; up to +60C max 40 km/h
+60,65,25,up to +65C max 25 km/h
+65,70,25,(between 65 and 70C: 25 km/h per press reports)
+70,inf,0,+70C and above: train movement prohibited
