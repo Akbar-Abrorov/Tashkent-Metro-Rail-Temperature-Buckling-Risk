@@ -318,8 +318,74 @@ hour-by-hour warning could give much of that time back. That's the practical arg
 (Note: most of the ring line was closed for track work in summer 2025, so the 2025 rows are hypothetical.)""",
 ])
 
+nb7 = nb([
+    """md:# 7. Real-world validation and model v4 (NASA POWER satellite data)
+
+Until now every model was checked only against a target we built ourselves. This notebook uses real-world evidence:
+
+1. **One day of measured rail temperature** (Portugal, 9 Aug 2020, in the railtemp package). It tests the physics itself.
+2. **The eight days Tashkent Metro restricted trains** (2021, 2022, 2026), with satellite sunlight and weather for those exact days
+   from **NASA POWER**: CERES sunlight (direct, diffuse, global), measured sky radiation, and MERRA-2 weather.
+3. **Model v4**: the extended physics, calibrated directly on those reported days, with an out-of-sample test
+   (calibrate on 2022, predict 2026, and the reverse).""",
+    SETUP + "\nimport rail_physics as rp",
+    """md:## 7.1 Measured rail temperature (Portugal): does the published physics work on ordinary track?""",
+    """import pytz
+from railtemp.railtemp import CNU, Rail, RailMaterial, WeatherData
+pt = pd.read_csv(ROOT/'data/raw/railtemp_example_portugal_2020-08-09.csv')  # measured day shipped with the railtemp package\npt['Date'] = pd.to_datetime(pt['Date']); pt = pt.set_index('Date')
+rail = Rail(name='UIC54', azimuth=93, lat=41.482628, long=-7.183741, elev=220, cross_area=7.16e-3,
+            convection_area=430.46e-3, radiation_area=430.46e-3, ambient_emissivity=0.5,
+            material=RailMaterial(density=7850, solar_absort=0.8, emissivity=0.7))
+w = WeatherData(solar_radiation=pt['SR'], wind_velocity=pt['Wv_avg'], ambient_temperature=pt['TA'], timezone=pytz.timezone('Europe/Lisbon'))
+sim = CNU(rail=rail, weather=w); sim.run(Trail_initial=23)
+res = sim.result.join(pt['RT1'])
+err = res.Tr_simu - res.RT1
+print(f"measured peak {res.RT1.max():.1f} C, model peak {res.Tr_simu.max():.1f} C, RMSE {np.sqrt((err**2).mean()):.2f} C, bias {err.mean():+.2f} C")
+ax = res[['RT1','Tr_simu','Tamb']].rename(columns={'RT1':'measured rail','Tr_simu':'published model','Tamb':'air'}).plot(figsize=(9,3.5))
+ax.set_ylabel('C'); ax.set_title('Portugal, 9 Aug 2020: measured vs modelled rail'); plt.show()""",
+    """md:On ordinary ground-level track with **measured** sunlight, the published model is within about 1 C at the peak.
+So the physics is sound. What fails in Tashkent is the setting (elevated concrete viaduct) and the inputs.
+
+## 7.2 The eight reported restriction days (NASA POWER inputs)""",
+    """ev = pd.read_csv(ROOT/'outputs/event_validation.csv')
+ev[['date','metro_reported','air_max_c','ghi_max_wm2','A_published_worst_dir_c','B_v3_worst_dir_c','C_v3_measured_sky_worst_dir_c']]""",
+    """from IPython.display import Image
+Image(filename=str(ROOT/'outputs/plots/event_validation.png'))""",
+    """md:The published model misses **all eight** days (never above 53 C). Model v3, tuned on other years and other data,
+puts the rail above 55 C on **all six July days**. It does not for the two June days (air 36-40 C), which may have been
+preventive restrictions.
+
+## 7.3 Model v4: calibrated on the reported days
+Six July days must be above 55 C, and 22 July 2022 near 65 C (sd 4 C). 600 plausible settings were tried, each weighted by
+how well it matches. The June days are left out and used as a test.""",
+    """cfg = json.loads((ROOT/'outputs/v4_params.json').read_text())
+print(json.dumps({k: cfg[k] for k in ['posterior_90pct_ranges','event_day_max_c','effective_samples']}, indent=2))""",
+    """md:### Out-of-sample test: calibrate on one year, predict the other""",
+    """pd.read_csv(ROOT/'outputs/v4_crosscheck.csv')""",
+    """md:Calibrated on 2022 alone, v4 predicts every 2026 restriction day (probability over 55 C: 0.95-1.00). Calibrated on 2026
+alone, it predicts 2022 (0.77 and 1.00), and gives 60 C (57-64) for the 65 C report. The June days stay at about 52 C
+(probability 3-9 %), which suggests those restrictions were preventive.
+
+**What the calibration says about the physics:** the deck term is large. Its effective excess is about 0.04 K per W/m2
+(range 0.024-0.049), so it carries all the heat the model is still missing. **Measuring a concrete deck's surface temperature is the most useful next measurement.**
+
+## 7.4 Restriction days per summer, 2021-2026 (v4, hottest direction, 90 % ranges)""",
+    """pd.read_csv(ROOT/'outputs/v4_risk_by_summer.csv')""",
+    """Image(filename=str(ROOT/'outputs/plots/v4_risk_by_summer.png'))""",
+    """pd.read_csv(ROOT/'outputs/v4_climate.csv', index_col=0).filter(like='days_over_55').round(1)""",
+    """Image(filename=str(ROOT/'outputs/plots/v4_climate.png'))""",
+    """md:## 7.5 Machine learning on v4 with satellite sunlight (train 2021-24, refit with 2025, test 2026)""",
+    """pd.read_csv(ROOT/'outputs/ml_v4_scores.csv').drop(columns=['period']).round(3)""",
+    """print(pd.read_csv(ROOT/'outputs/ml_v4_importance.csv', index_col=0).round(3).T)
+pd.read_csv(ROOT/'outputs/ml_v4_real_days.csv').pivot_table(index=['features','model'], columns='day', values='predicted_max_c')""",
+    """md:Adding the measured satellite sunlight roughly halves the error: RMSE 1.25-1.28 becomes 0.67-0.96 C, and R2 above 40 C
+rises from 0.91 to 0.97. Every model flags all four real 2026 restriction days. With satellite data, measured global
+sunlight becomes the most important input. It drives the deck term, so it explains how hot the viaduct gets.""",
+])
+
 for name, n in [("01_data_and_events.ipynb", nb1), ("02_physical_model_tuning.ipynb", nb2), ("03_korean_recipe_ml.ipynb", nb3),
                 ("04_extended_physics_uncertainty.ipynb", nb4), ("05_hong2021_replication.ipynb", nb5),
-                ("06_early_warning_and_impact.ipynb", nb6)]:
+                ("06_early_warning_and_impact.ipynb", nb6),
+                ("07_real_world_validation_v4.ipynb", nb7)]:
     nbf.write(n, NB / name)
     print("wrote", NB / name)

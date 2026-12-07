@@ -1,0 +1,46 @@
+{
+  "params": {
+    "absorptivity": 0.9046919790250271,
+    "rail_emissivity": 0.7,
+    "ambient_emissivity": 0.5,
+    "wind_factor": 0.6379949150617575,
+    "exclude_foot_base": true,
+    "solar_input": "dni",
+    "solar_gain": 1.0,
+    "extended": true,
+    "f_up": 0.46763282975209886,
+    "deck_beta": 0.041029785127234396,
+    "air_offset_c": 0.0,
+    "measured_sky": true
+  },
+  "posterior_90pct_ranges": {
+    "absorptivity": [
+      0.8149073752802255,
+      0.9427710309403132
+    ],
+    "wind_factor": [
+      0.5064763572262333,
+      0.9024766185087031
+    ],
+    "deck_beta": [
+      0.023681915229782104,
+      0.04919076904129113
+    ],
+    "f_up": [
+      0.40972008979398644,
+      0.5881037061685535
+    ]
+  },
+  "effective_samples": 167.29638847895862,
+  "event_day_max_c": {
+    "2022-07-20": 58.5,
+    "2022-07-22": 62.3,
+    "2026-07-15": 59.5,
+    "2026-07-16": 61.3,
+    "2026-07-17": 60.0,
+    "2026-07-19": 63.9,
+    "2021-06-02": 53.4,
+    "2022-06-27": 53.5
+  },
+  "note": "v4 = extended physics with NASA POWER inputs, calibrated on reported restriction days (src/calibrate_v4.py)"
+}
