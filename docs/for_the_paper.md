@@ -133,6 +133,61 @@ Ring line 21.9 km: 60 → 40 km/h adds at most 0.5 min/km, so **up to ~11 min pe
 55 °C for about 25–90 h per summer, but the metro's blanket rule (every restricted day until 18:00) covers 156–429 h,
 **5–8× longer than the physics requires**. Hour-by-hour warnings could recover much of that time.
 
+
+## 5b. Real-world validation and model v4 (notebook 07) — the strongest result so far
+
+**Data.** NASA POWER hourly, 2021-01 to 2026-11 (sunlight to 2026-08-31): CERES global, direct and diffuse sunlight,
+downward sky longwave, cloud amount; MERRA-2 air temperature, wind (10 m, 2 m), humidity, rain, pressure. Checked
+against the airport station 2023-25: summer daily-max air temperature differs by 0.2 C on average (r = 0.95).
+
+**Measured day (Portugal, 9 Aug 2020, railtemp example data).** Published model: peak 53.5 C against 54.7 C measured;
+RMSE 2.7 C, bias -2.2 C. The physics works on ordinary ground-level track with measured sun.
+
+**The eight reported restriction days** (`outputs/event_validation.csv`; daily rail max, hottest direction):
+
+| Day | Air max | Reported | Published | v3 |
+| --- | --- | --- | --- | --- |
+| 2021-06-02 | 36.4 C | restriction | 42.0 | 52.2 |
+| 2022-06-27 | 39.6 C | restriction | 44.5 | 52.4 |
+| 2022-07-20 | 41.8 C | 40 km/h | 48.7 | 57.3 |
+| 2022-07-22 | 43.6 C | rail 65 C | 52.2 | 61.7 |
+| 2026-07-15 | 41.4 C | rail > 55 C | 48.9 | 58.2 |
+| 2026-07-16 | 43.0 C | restriction | 50.8 | 60.3 |
+| 2026-07-17 | 44.2 C | restriction | 50.8 | 59.0 |
+| 2026-07-19 | 46.2 C | restriction | 53.3 | 63.0 |
+
+The published model misses all eight days; v3 (tuned on other years) is above 55 C on all six July days.
+
+**Model v4** (`outputs/v4_params.json`): extended physics with measured sky radiation, calibrated on the six July days
+(> 55 C, logistic weight) and 65 C on 22 Jul 2022 (sd 4 C); 600 Monte Carlo samples, effective sample size 167.
+Settings: absorptivity 0.90 (0.81-0.94), rail-level wind 0.64 x 10 m wind (0.51-0.90), deck excess beta 0.041 K per W/m2
+(0.024-0.049), sky view 0.47.
+
+**Out-of-sample test** (`outputs/v4_crosscheck.csv`): calibrated on 2022 only, v4 gives P(> 55 C) = 0.95-1.00 for all four
+2026 days. Calibrated on 2026 only: 0.77 and 1.00 for the 2022 days, and 60.1 C (57.3-63.5) for the reported 65 C.
+June days: 52-53 C, P = 0.03-0.09, so those restrictions were probably preventive.
+
+**Restriction days** (`outputs/v4_risk_by_summer.csv`, median and 90 % range, hottest direction; 2026 = May-Aug only):
+2021 15 (5-32), 2022 14 (6-26), 2023 16 (5-24), 2024 10 (3-20), 2025 20 (8-38), 2026 26 (10-43).
+Average 17 (6-31); +1 C: 23 (9-39); +2 C: 32 (14-51), about +7 days per degree. Days above 60 C: about 1-3 per summer;
+above 65 C: almost none.
+
+**ML with satellite sun** (`outputs/ml_v4_scores.csv`; train 2021-25, test 2026, target v4 hottest direction):
+
+| Features | Model | RMSE | R2 > 40 C | Recall / precision > 55 C |
+| --- | --- | --- | --- | --- |
+| Hong 2021 | XGBoost | 1.28 C | 0.906 | 0.88 / 0.84 |
+| Hong 2021 | MLP | 1.25 C | 0.921 | 0.90 / 0.89 |
+| + satellite sun | XGBoost | 0.72 C | 0.970 | 0.88 / 0.90 |
+| + satellite sun | MLP | 0.67 C | 0.977 | 0.92 / 0.91 |
+
+All models flag the four real 2026 restriction days. With satellite sun, measured GHI is the top feature (importance 0.81):
+it drives the deck term.
+
+**Limitations to add:** the deck term carries all remaining missing heat (beta near the top of its range), so it is an
+effective value. MERRA-2 air temperature is a grid average, up to ~2 C off the station on extreme days. Only eight
+reported days are available, and no "no-restriction" days are confirmed.
+
 ## 6. Limitations (say these plainly)
 
 1. **No measured Tashkent rail temperatures.** The tuning uses two reported events (one with an approximate air

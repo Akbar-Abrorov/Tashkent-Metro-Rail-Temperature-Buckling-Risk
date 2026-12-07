@@ -1,0 +1,25 @@
+features,model,day,predicted_max_c,v4_physics_max_c,flags_restriction
+Hong 2021 features,XGBoost,2026-07-15,59.099998474121094,59.5,True
+Hong 2021 features,XGBoost,2026-07-16,60.900001525878906,61.3,True
+Hong 2021 features,XGBoost,2026-07-17,59.0,60.0,True
+Hong 2021 features,XGBoost,2026-07-19,61.099998474121094,63.9,True
+Hong 2021 features,Random Forest,2026-07-15,58.6,59.5,True
+Hong 2021 features,Random Forest,2026-07-16,59.7,61.3,True
+Hong 2021 features,Random Forest,2026-07-17,58.9,60.0,True
+Hong 2021 features,Random Forest,2026-07-19,60.0,63.9,True
+Hong 2021 features,Neural net (MLP),2026-07-15,59.3,59.5,True
+Hong 2021 features,Neural net (MLP),2026-07-16,60.8,61.3,True
+Hong 2021 features,Neural net (MLP),2026-07-17,59.7,60.0,True
+Hong 2021 features,Neural net (MLP),2026-07-19,64.2,63.9,True
++ satellite sun,XGBoost,2026-07-15,60.0,59.5,True
++ satellite sun,XGBoost,2026-07-16,60.599998474121094,61.3,True
++ satellite sun,XGBoost,2026-07-17,58.900001525878906,60.0,True
++ satellite sun,XGBoost,2026-07-19,60.400001525878906,63.9,True
++ satellite sun,Random Forest,2026-07-15,58.4,59.5,True
++ satellite sun,Random Forest,2026-07-16,59.4,61.3,True
++ satellite sun,Random Forest,2026-07-17,58.6,60.0,True
++ satellite sun,Random Forest,2026-07-19,59.6,63.9,True
++ satellite sun,Neural net (MLP),2026-07-15,59.6,59.5,True
++ satellite sun,Neural net (MLP),2026-07-16,61.2,61.3,True
++ satellite sun,Neural net (MLP),2026-07-17,60.2,60.0,True
++ satellite sun,Neural net (MLP),2026-07-19,64.3,63.9,True

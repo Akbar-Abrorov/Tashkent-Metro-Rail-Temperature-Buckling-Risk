@@ -20,6 +20,14 @@ lines**? And can local tuning fix them? The metro slows trains from 60 to 40 km/
    ~80–87 % of restriction days. The rail is above 55 °C for only 25–90 h per summer, but the metro's blanket rule
    restricts 5–8× longer, costing up to ~11 min per end-to-end trip on the ring line.
 
+6. **Checked against the real restriction days** (NASA POWER satellite sunlight + weather, 2021-2026). The published
+   model misses all eight reported days. Model **v4** is calibrated on the reported July days. Calibrated on 2022 alone,
+   it predicts every 2026 restriction day (probability > 55 C: 0.95-1.00), and it gives 60 C (57-64) for the 65 C report.
+   The two June restrictions stay at about 52 C, so they look preventive. v4 gives **~17 restriction days per summer
+   (6-31)**, ~23 with +1 C and ~32 with +2 C. With satellite sunlight, ML errors halve (RMSE 0.67-0.96 C, R2 above 40 C = 0.97),
+   and every model flags the four real 2026 days. On a measured day in Portugal, the published physics is within ~1 C at
+   the peak (RMSE 2.7 C), so the physics is sound and the Tashkent gap comes from the setting. See notebook 07.
+
 **Main limitation.** No measured Tashkent rail temperatures exist yet. The tuning rests on reported events, so the ML
 results measure agreement with the tuned physical model, not real-world accuracy.
 See `docs/for_the_paper.md`.
@@ -34,6 +42,7 @@ See `docs/for_the_paper.md`.
 | `notebooks/04_extended_physics_uncertainty.ipynb` | Missing physics (hot deck, sky, diffuse), Monte Carlo ranges, climate scenarios |
 | `notebooks/05_hong2021_replication.ipynb` | Step-by-step replication of Hong et al. (2021) on Tashkent data |
 | `notebooks/06_early_warning_and_impact.ipynb` | Day-ahead warnings (TSLAM-style) and passenger impact |
+| `notebooks/07_real_world_validation_v4.ipynb` | **Real-world checks**: measured day (Portugal), the 8 reported restriction days, model v4, ML with satellite sun |
 | `docs/for_the_paper.md` | Results, numbers and suggested text for each paper section |
 | `docs/literature_review.md` | Literature review draft with references |
 | `docs/email_to_korean_team.md` | Draft email asking Prof. Cho's lab for their measured data |
@@ -50,6 +59,9 @@ See `docs/for_the_paper.md`.
 | `src/physics_uncertainty.py` | Monte Carlo tuning, model v3 outputs, climate scenarios |
 | `src/hong2021_replication.py`, `run_hong2021.py` | Hong et al. (2021) replication |
 | `src/early_warning.py`, `passenger_impact.py` | Forecast warnings; delay estimate |
+| `src/nasa_power.py` | Loads NASA POWER hourly satellite sunlight + weather (`data/raw/nasa_power_hourly_*.csv`) |
+| `src/event_validation.py` | Published model and v3 on the reported restriction days |
+| `src/calibrate_v4.py`, `v4_risk.py`, `ml_v4.py` | Model v4 calibrated on reported days + cross-check; risk 2021-2026 + climate; ML with satellite features |
 | `third_party/cheolj/` | The Korean lab's sun-feature code (MIT license) |
 | `outputs/` | All result tables (`*.csv`, `calibration_tashkent.json`) and `plots/` |
 | `src/pipeline.py` etc. | Version 1 of the pipeline (untuned model); see `docs/pipeline_v1_details.md` |
@@ -74,6 +86,8 @@ python tools/railtemp_cnu/cache_sun_area.py     # sun-exposed rail area per dire
 python src/physics_uncertainty.py               # model v3 + Monte Carlo + climate (~20 min)
 python src/run_hong2021.py                      # Hong et al. replication (~15 min)
 python src/early_warning.py && python src/passenger_impact.py
+python tools/railtemp_cnu/cache_sun_area_power.py   # sun-exposed area for NASA POWER summers (~4 min)
+python src/event_validation.py && python src/calibrate_v4.py && python src/v4_risk.py && python src/ml_v4.py
 python tools/build_notebooks.py
 jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```

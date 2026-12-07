@@ -64,6 +64,7 @@ class Params:
     f_up: float = 0.5                # share of rail surface seeing the sky
     deck_beta: float = 0.02          # K per W/m2: deck surface excess over air
     air_offset_c: float = 0.0        # climate scenario: + degrees on air temp
+    measured_sky: bool = False       # use measured downward longwave (NASA POWER) for the sky
 
 
 def hconv(wind: np.ndarray) -> np.ndarray:
@@ -107,8 +108,15 @@ def simulate(df: pd.DataFrame, p: Params = Params(), t0: float | None = None) ->
     q_in = p.absorptivity * As * sr
     if p.extended:
         q_in = q_in + p.absorptivity * p.f_up * Ar * df["dhi_cloudy"].to_numpy(float)
-        c = np.clip(df["cloud_cover_okta"].to_numpy(float) / 8.0, 0, 1)
-        tsky4 = (1 - c) * (0.0552 * ta**1.5) ** 4 + c * ta**4
+        if p.measured_sky and "lw_down_wm2" in df:
+            # effective sky temperature from measured downward longwave radiation
+            tsky4 = df["lw_down_wm2"].to_numpy(float) / SIGMA
+            if p.air_offset_c:  # warmer air -> sky emits more, in proportion to T^4
+                ta0 = df["air_temp_c"].to_numpy(float) + 273.15
+                tsky4 = tsky4 * (ta / ta0) ** 4
+        else:
+            c = np.clip(df["cloud_cover_okta"].to_numpy(float) / 8.0, 0, 1)
+            tsky4 = (1 - c) * (0.0552 * ta**1.5) ** 4 + c * ta**4
         tdeck4 = (ta + p.deck_beta * df["ghi_cloudy"].to_numpy(float)) ** 4
     T = np.empty(len(ta))
     T[0] = (t0 if t0 is not None else ta[0] - 273.15) + 273.15
@@ -155,3 +163,27 @@ def hot_day_stats(rail: pd.Series, air: pd.Series, hot_air_c: float = 41.0) -> d
 
 def with_params(p: Params, **kw) -> Params:
     return replace(p, **kw)
+
+
+def load_inputs_power(azimuth: int = 90) -> pd.DataFrame:
+    """NASA POWER inputs (measured satellite sunlight: DNI, diffuse, GHI,
+    downward longwave) + cached As, for May-Sep 2021-2026."""
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import nasa_power
+
+    d = nasa_power.summers(nasa_power.load())
+    d.index = d.index.tz_localize(None)
+    sa = pd.read_csv(ROOT / "data" / "processed" / f"sun_area_power_R65_az{azimuth}.csv", index_col=0, parse_dates=True)
+    df = d.join(sa[["As"]], how="inner")
+    df["dni_cloudy"] = df["dni_wm2"]
+    df["ghi_cloudy"] = df["ghi_wm2"]
+    df["dhi_cloudy"] = df["dhi_wm2"]
+    return df
+
+
+def simulate_segments(df: pd.DataFrame, p: Params = Params(), max_gap_h: float = 2.0) -> pd.Series:
+    """Run simulate() separately on each continuous stretch (e.g. each summer)."""
+    gap = df.index.to_series().diff() > pd.Timedelta(hours=max_gap_h)
+    parts = [simulate(g, p) for _, g in df.groupby(gap.cumsum())]
+    return pd.concat(parts)
