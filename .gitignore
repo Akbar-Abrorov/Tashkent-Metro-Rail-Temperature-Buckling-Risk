@@ -4,3 +4,15 @@ __pycache__/
 *.pyc
 outputs/models/*.joblib
 outputs/models/*.pt
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.fdb_latexmk
+paper/*.fls
+paper/Definitions/*-eps-converted-to.pdf
+.ipynb_checkpoints/
+*.pkl
+.DS_Store

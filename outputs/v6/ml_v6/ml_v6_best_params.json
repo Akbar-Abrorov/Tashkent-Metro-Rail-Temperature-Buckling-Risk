@@ -1,0 +1,76 @@
+{
+  "Weather only | XGBoost": {
+    "params": {
+      "learning_rate": 0.05,
+      "max_depth": 4,
+      "n_estimators": 300
+    },
+    "cv_rmse": 6.126231636930025
+  },
+  "Hong et al. features | XGBoost": {
+    "params": {
+      "learning_rate": 0.05,
+      "max_depth": 4,
+      "n_estimators": 800
+    },
+    "cv_rmse": 1.218026225225634
+  },
+  "Hong et al. features | Random forest": {
+    "params": {
+      "max_features": 5,
+      "min_samples_leaf": 2
+    },
+    "cv_rmse": 1.3992094450888943
+  },
+  "Hong et al. features | SVR": {
+    "params": {
+      "m__C": 100
+    },
+    "cv_rmse": 1.2986166950646636
+  },
+  "Hong et al. features | Neural network": {
+    "params": {
+      "m__learning_rate_init": 0.01
+    },
+    "cv_rmse": 1.2532420859164481
+  },
+  "Hong et al. features | PR2": {
+    "params": {
+      "m__alpha": 1.0
+    },
+    "cv_rmse": 2.0531770163284775
+  },
+  "+ satellite irradiance | XGBoost": {
+    "params": {
+      "learning_rate": 0.05,
+      "max_depth": 4,
+      "n_estimators": 800
+    },
+    "cv_rmse": 0.8000934071699838
+  },
+  "+ satellite irradiance | Random forest": {
+    "params": {
+      "max_features": 5,
+      "min_samples_leaf": 2
+    },
+    "cv_rmse": 1.114918370317187
+  },
+  "+ satellite irradiance | SVR": {
+    "params": {
+      "m__C": 100
+    },
+    "cv_rmse": 0.7461736701634107
+  },
+  "+ satellite irradiance | Neural network": {
+    "params": {
+      "m__learning_rate_init": 0.01
+    },
+    "cv_rmse": 0.7271862278503121
+  },
+  "+ satellite irradiance | PR2": {
+    "params": {
+      "m__alpha": 1.0
+    },
+    "cv_rmse": 0.8419939849965713
+  }
+}

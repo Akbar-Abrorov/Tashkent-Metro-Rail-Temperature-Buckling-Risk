@@ -1,5 +1,77 @@
 # Tashkent Metro: Rail Temperature and Heat Speed Restrictions
 
+> **Current version: v6** (December 2026). The paper, the code and all numbers below are from v6.
+> Older versions (v3-v5) are kept for history; see "Version history" at the end.
+
+The Tashkent Metro slows trains on its elevated lines from 60 to 40 km/h when the rail passes **55 °C**.
+This project tests whether a published rail-temperature model (CNU, Hong et al. 2019/2021) works on Tashkent's
+concrete viaducts, builds a viaduct model, calibrates it on the restriction days reported by the metro, and
+uses it for restriction statistics, machine-learning emulators and a forecast-based early warning.
+
+## Main results (v6)
+
+1. **The published CNU model (M0) does not transfer:** it is 10-15 °C too cold and misses all 8 reported restriction days.
+2. **Viaduct model M1** (diffuse light, cold sky, 1-D concrete slab deck that heats and reflects onto the rail,
+   sky-view share from the R65 geometry) fixes the bias with plausible parameters
+   (rail absorptivity 0.89, deck absorptivity 0.65, wind factor 0.49).
+   Calibrated on 2022 only, it predicts every 2026 restriction day (P > 0.99); the reported 65 °C is inside its interval.
+3. **Falsification test (Portugal, ground-level track):** the viaduct-only terms over-predict there, so they are site-specific.
+4. **Restriction frequency:** median 44 days per summer (90 % interval 12-90), about +10 days per °C of warming;
+   all hot hours end before 18:00. NW-SE sections heat most often (map in `outputs/v6/figures/fig_v6_map.png`).
+5. **ML emulators** (train 2022-2024, test 2021/2025/2026, leave-one-year-out tuning, 5 seeds, block bootstrap,
+   Diebold-Mariano tests): RMSE 0.54-0.88 °C with satellite irradiance; features matter more than the algorithm;
+   a random hourly split understates the error by up to 19 %.
+6. **Early warning with real archived forecasts (Open-Meteo):** one day ahead, hit rate > 90 % with false-alarm ratio 0.25-0.35.
+
+**Main limitation:** no measured Tashkent rail temperatures yet; all ML scores measure agreement with the physical model.
+
+## What is current (v6)
+
+| Path | What it is |
+|---|---|
+| `paper/` | MDPI LaTeX paper (`main.tex` + `body.tex` + `appendix.tex` + `refs.tex`). Compile: `pdflatex main.tex` twice, or upload the folder to Overleaf. `build_refs.py` rebuilds `refs.tex` from the citations. |
+| `src/rail_physics.py` | Published CNU model **M0** (and the v4 helpers, NASA POWER loader). |
+| `src/rail_physics_v6.py` | Viaduct model **M1**: R65 geometry, slab deck, rail heat balance. |
+| `src/ml_v6.py` | ML emulators, bootstrap CIs, Diebold-Mariano tests, baselines, leakage check. |
+| `src/make_figures_v6.py` | All 7 v6 figures of the paper. |
+| `notebooks/v6_analysis.ipynb` | Calibration, sensitivity, restriction frequency, bias check, OSM segments, thermal force, early warning (all v6 runs with outputs). |
+| `outputs/v6/` | All v6 result tables (`v6_*.csv`), `ml_v6/`, `figures/`, `intermediate/` (calibration samples, weights, OSM segments, ML target). |
+| `data/raw/` | NASA POWER, station (Meteostat), Portugal example day, `forecasts/` (Open-Meteo previous runs 2024-2026), `osm/` (Overpass export). |
+
+### Reproduce
+
+```bash
+pip install -r requirements.txt
+python src/make_figures_v6.py                       # 7 figures -> outputs/v6/figures
+python src/ml_v6.py outputs/v6/intermediate/v6_target_M1_2022.csv outputs/v6/ml_v6   # ~10 min
+cd paper && pdflatex main.tex && pdflatex main.tex
+```
+
+Which file makes which part of the paper:
+
+| Paper | Source |
+|---|---|
+| Fig. 3 posterior, Fig. 5 events, Tables 3-5 | `notebooks/v6_analysis.ipynb` -> `outputs/v6/v6_event_predictions.csv`, `v6_calibration_sensitivity.csv`, `v6_posterior_summary.csv` |
+| Table 6 Portugal test | `outputs/v6/v6_portugal_test.csv` |
+| Fig. 6-7, Tables 7-8 (frequency, map, force) | `v6_risk_by_summer.csv`, `v6_risk_summer_mean_2021_2025.csv`, `v6_risk_by_azimuth.csv`, `v6_thermal_force_margin.csv` |
+| Fig. 8, Tables 9-11 (ML) | `src/ml_v6.py` -> `outputs/v6/ml_v6/` |
+| Fig. 9, Table 12 (warning) | `outputs/v6/v6_early_warning_real_forecasts.csv` |
+
+## Version history
+
+- **v6 (Dec 2026):** slab-deck model replaces the empirical deck coefficient beta; geometric F_up; 5000-sample calibration
+  with sensitivity tests; Portugal falsification test; NASA vs station bias check; OSM segment map; thermal force;
+  ML with seeds, bootstrap CIs and DM tests; early warning on real Open-Meteo forecasts; MDPI paper.
+  Restriction days changed from ~17 (v4/v5) to ~44 per summer, and the June days moved from "preventive" to "borderline".
+- **v5:** year-blocked ML (train 2022-2024, test 2021/2025/2026) on the v4 target (`src/ml_v5.py`, `outputs/ml_v5_*`).
+- **v4:** event calibration with NASA POWER and the empirical deck term (`src/calibrate_v4.py`, notebook 07).
+- **v3 and earlier:** extended physics, Hong 2021 replication, first early-warning tests (notebooks 01-06).
+
+---
+
+# Earlier README (v4, kept for history)
+
+
 Can rail-temperature models built in Korea predict how hot the rails get on Tashkent's **elevated metro
 lines**? And can local tuning fix them? The metro slows trains from 60 to 40 km/h when rails pass **+55 °C**.
 

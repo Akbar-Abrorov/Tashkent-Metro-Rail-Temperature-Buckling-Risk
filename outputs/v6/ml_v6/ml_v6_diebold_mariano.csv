@@ -1,0 +1,16 @@
+model_1,model_2,test_year,mean_daily_loss_diff,DM_stat,p_value
++ satellite irradiance | SVR,+ satellite irradiance | XGBoost,2021,-0.09916347627128612,-1.5807122300757253,0.11394385070411905
++ satellite irradiance | SVR,+ satellite irradiance | XGBoost,2025,-0.16226518749679622,-9.525996363680006,0.0
++ satellite irradiance | SVR,+ satellite irradiance | XGBoost,2026,-0.20876715467611856,-2.785093196860908,0.00535123400268489
+Hong et al. features | XGBoost,+ satellite irradiance | XGBoost,2021,1.131086867804134,3.582301955074394,0.00034057979735147015
+Hong et al. features | XGBoost,+ satellite irradiance | XGBoost,2025,0.6750002460677368,4.435990464910523,9.164990470544865e-06
+Hong et al. features | XGBoost,+ satellite irradiance | XGBoost,2026,1.228920005032735,3.9858147294137933,6.724897159449128e-05
+Weather only | XGBoost,Hong et al. features | XGBoost,2021,30.987767182603807,8.098616680269249,4.440892098500626e-16
+Weather only | XGBoost,Hong et al. features | XGBoost,2025,25.786613779777607,10.980627670969003,0.0
+Weather only | XGBoost,Hong et al. features | XGBoost,2026,30.772787035749108,8.311149928207389,0.0
+air only | Baseline T_air + 17 C,Weather only | XGBoost,2021,145.02413965697795,23.763662253474834,0.0
+air only | Baseline T_air + 17 C,Weather only | XGBoost,2025,149.57921268140737,36.73920554101059,0.0
+air only | Baseline T_air + 17 C,Weather only | XGBoost,2026,138.1853928768013,28.050491780470875,0.0
+Hong et al. features | SVR,Hong et al. features | XGBoost,2021,0.05268721541229157,0.3178294217699666,0.7506143316559468
+Hong et al. features | SVR,Hong et al. features | XGBoost,2025,0.04999656548109031,0.4714982293044978,0.6372849838502179
+Hong et al. features | SVR,Hong et al. features | XGBoost,2026,0.129567603760613,0.6963566600966046,0.4862054976866157
