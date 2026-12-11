@@ -1,0 +1,34 @@
+features,model,test_year,restriction_days,flagged_days,POD_day,FAR_day
+Weather only,XGBoost,2021,15,14,0.8,0.14285714285714285
+Weather only,XGBoost,2025,21,14,0.6666666666666666,0.0
+Weather only,XGBoost,2026,26,24,0.9230769230769231,0.0
+Hong et al. features,XGBoost,2021,15,15,0.9333333333333333,0.06666666666666667
+Hong et al. features,XGBoost,2025,21,23,0.9523809523809523,0.13043478260869565
+Hong et al. features,XGBoost,2026,26,30,0.9615384615384616,0.16666666666666666
+Hong et al. features,Random forest,2021,15,12,0.7333333333333333,0.08333333333333333
+Hong et al. features,Random forest,2025,21,16,0.7142857142857143,0.0625
+Hong et al. features,Random forest,2026,26,25,0.8846153846153846,0.08
+Hong et al. features,SVR,2021,15,14,0.8666666666666667,0.07142857142857142
+Hong et al. features,SVR,2025,21,21,0.9523809523809523,0.047619047619047616
+Hong et al. features,SVR,2026,26,29,0.9615384615384616,0.13793103448275862
+Hong et al. features,Neural network,2021,15,12,0.8,0.0
+Hong et al. features,Neural network,2025,21,15,0.7142857142857143,0.0
+Hong et al. features,Neural network,2026,26,22,0.8076923076923077,0.045454545454545456
+Hong et al. features,PR2,2021,15,32,1.0,0.53125
+Hong et al. features,PR2,2025,21,42,1.0,0.5
+Hong et al. features,PR2,2026,26,44,1.0,0.4090909090909091
++ satellite irradiance,XGBoost,2021,15,16,0.9333333333333333,0.125
++ satellite irradiance,XGBoost,2025,21,21,0.9523809523809523,0.047619047619047616
++ satellite irradiance,XGBoost,2026,26,27,0.9615384615384616,0.07407407407407407
++ satellite irradiance,Random forest,2021,15,12,0.8,0.0
++ satellite irradiance,Random forest,2025,21,17,0.7619047619047619,0.058823529411764705
++ satellite irradiance,Random forest,2026,26,22,0.8461538461538461,0.0
++ satellite irradiance,SVR,2021,15,14,0.9333333333333333,0.0
++ satellite irradiance,SVR,2025,21,20,0.9047619047619048,0.05
++ satellite irradiance,SVR,2026,26,27,1.0,0.037037037037037035
++ satellite irradiance,Neural network,2021,15,13,0.8,0.07692307692307693
++ satellite irradiance,Neural network,2025,21,16,0.7619047619047619,0.0
++ satellite irradiance,Neural network,2026,26,22,0.7692307692307693,0.09090909090909091
++ satellite irradiance,PR2,2021,15,19,1.0,0.21052631578947367
++ satellite irradiance,PR2,2025,21,24,0.9523809523809523,0.16666666666666666
++ satellite irradiance,PR2,2026,26,27,1.0,0.037037037037037035

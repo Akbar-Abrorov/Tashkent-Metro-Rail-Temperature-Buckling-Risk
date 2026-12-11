@@ -13,3 +13,4 @@ pysolar
 pytz
 jupyter
 nbformat
+scipy

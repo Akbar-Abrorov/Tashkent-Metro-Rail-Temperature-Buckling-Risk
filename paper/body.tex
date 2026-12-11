@@ -1,0 +1,478 @@
+\section{Introduction}
+
+Rail temperature is a key quantity for the safety of railway track. Modern lines are built with continuous welded rail (CWR), in which the rails are welded into long strings without expansion gaps. When the steel is heated above its stress-free (fixing) temperature, thermal expansion is prevented and a large compressive axial force develops in the rail. If this force exceeds the lateral resistance of the track, the track can buckle, and a train passing over the buckle may derail. Such derailments are rare, but their consequences can be severe \cite{wu2010,hong2021}. The risk is expected to grow because air temperature, which is closely related to rail temperature, continues to rise. Most operators therefore reduce train speeds on hot days, and risk-based rules for such heat speed restrictions are still being developed \cite{nguyen2027}; how well a restriction is timed depends on how well the rail temperature can be anticipated \cite{zhang2008,hong2021}.
+
+The Tashkent Metro applies the following rule to its elevated lines: when the rail temperature exceeds \qty{55}{\celsius}, the speed limit is reduced from 60 to \qty{40}{\km\per\hour}; above \qty{60}{\celsius} it is reduced further, to \qty{25}{\km\per\hour} at \qty{65}{\celsius}; and at \qty{70}{\celsius} traffic is stopped \cite{spot2022a,qalampir2023}. In practice, restrictions are announced as a regime for the hot season or for whole afternoons (``daily until 18:00'') and are not based on a forecast of the rail temperature. On 1 June 2023 the operator announced that such restrictions would be applied on the elevated ring line and the Sergeli line whenever the air temperature rises during the summer \cite{qalampir2023}. On 22 July 2022 it reported that the rails and steel parts had reached \qty{65}{\celsius} and reduced the speed to \qty{25}{\km\per\hour} between 14:00 and 18:00 \cite{spot2022b}, and on 15 July 2026 it announced that the rail temperature had exceeded \qty{55}{\celsius} and that trains would run at \qty{40}{\km\per\hour} every day until 18:00, with headways of up to \qty{14}{\minute} \cite{kun2026}.
+
+Rail-temperature prediction models (RTPMs) can be grouped into empirical rules, statistical regressions, physical heat-balance models and machine-learning models \cite{wu2010,hong2021}. Empirical rules relate the maximum rail temperature to the maximum air temperature only: Hunt \cite{hunt1994} proposed a factor of about 1.5 for British track, a common North American rule adds about \qty{17}{\celsius} (\qty{30}{\degree F}) \cite{zhang2008}, and the design norm still applied to CWR in Uzbekistan assumes a rail temperature \qty{20}{\celsius} above the air temperature \cite{bobaxonov2026}. Because such rules ignore irradiance, wind and cloud, they cannot resolve the diurnal cycle. Statistical models use more predictors; Wu et al. \cite{wu2012}, for example, fitted a regression with 24 meteorological inputs to measurements on Australian track, but such models have not been transferred to other sites. Physical models compute the rail temperature from the balance between absorbed solar radiation and convective and radiative heat losses. Chapman et al. \cite{chapman2008} adapted a road-surface model to rails in the United Kingdom, and Hong et al. \cite{hong2019} at Chungnam National University (CNU) resolved the rail cross-section and the time-varying area exposed to the direct beam; their model is available as the open-source \texttt{railtemp} package \cite{railtemp}. A land-surface-based model is being developed by the UK Met Office \cite{lake2023}. Physical models can in principle be transferred between sites, but they depend on parameters such as the solar absorptivity of the rail, the wind speed at rail level and the temperature of the surroundings, which are rarely measured. Field measurements show how strongly the surroundings matter: on Australian heavy-haul track, even the heat released by passing trains raised the rail-foot temperature by up to about \qty{1}{\celsius} \cite{bosomworth2022}, whereas on concrete slab track and bridge decks in China the concrete itself develops large temperature fields under solar heating. Zeng et al. \cite{zeng2018} simulated slab-top temperatures of almost \qty{50}{\celsius} with a solar absorptivity of 0.6 for concrete, and Wen et al. \cite{wen2021} monitored a steel--concrete composite box girder for more than a year and noted that the omission of solar heating limited their numerical model. None of these studies, however, coupled the deck temperature to the temperature of the rail resting on it.
+
+Machine-learning models have been trained directly on measured rail temperatures. Hong et al. \cite{hong2021} compared gradient boosting (XGBoost), support vector regression (SVR), random forests, a neural network and second-order polynomial regression on \num{35252} ten-minute measurements from a test track in Daejeon, Korea. The addition of solar features (total solar irradiance and solar azimuth and altitude) was decisive, and combined with weather forecasts the model provided warnings of speed restrictions up to \qty{64}{\hour} ahead. In that study, however, the data were divided into training and test sets at random, so that neighbouring and strongly autocorrelated observations could appear in both sets, which is a known cause of over-optimistic performance estimates \cite{kaufman2012,roberts2017,kapoor2023}. Machine learning has since been applied to rail temperature and thermal buckling risk on a Brazilian freight line, where models trained on 2022--2023 were validated on the following summer \cite{alves2026}, and to the prediction of buckling failures of ballasted track \cite{ngamkhanong2022}. In operation, direct monitoring is increasingly used: Network Rail deploys remote rail-temperature sensors to target heat restrictions \cite{networkrail2025}, and measurements at the FAST test track in Colorado show rail temperatures typically \qtyrange{14}{19}{\celsius} above the air \cite{mxv2025}. Research on CWR in Uzbekistan has concentrated on track design, rail fixing temperatures and the monitoring of longitudinal forces \cite{khalfin2023,kakharov2025,bobaxonov2026}, and normative rail temperatures rather than weather-based predictions have been used.
+
+All of the models reviewed above were developed in temperate or humid climates, mostly for track at ground level. Tashkent combines a dry continental climate and strong summer irradiance with track carried on elevated concrete viaducts, and no measured rail temperatures from the city have been published. To the authors' knowledge, no RTPM has been evaluated in Central Asia or against the speed restrictions actually imposed by an operator. The present study addresses these gaps through four questions:
+\begin{enumerate}
+\item How accurately does the published CNU model \cite{hong2019,hong2021} reproduce the rail temperatures implied by the speed restrictions of the Tashkent Metro?
+\item Can a heat balance that resolves the concrete deck of the viaduct, calibrated on reported restriction days, predict the restrictions of a year that was not used for calibration, and does it remain consistent with measurements on ground-level track?
+\item How many restriction days per summer does the calibrated model imply, how uncertain is this number, and how does it change under warming?
+\item Can machine-learning models in the style of Hong et al. \cite{hong2021} reproduce the physical model in years not seen during training when information leakage is avoided, and can they, driven by real archived weather forecasts, provide early warning?
+\end{enumerate}
+The contributions are a dated record of heat-related restrictions on the Tashkent Metro for 2021--2026, the first evaluation of a published RTPM in Central Asia, an extension of the CNU heat balance with a one-dimensional deck model that is calibrated on operational events and tested on independent days and on a falsification case, a year-blocked evaluation of machine-learning emulators with statistical tests, and a forecast-based warning experiment with archived numerical weather forecasts. Section~\ref{sec:methods} describes the data and models, Section~\ref{sec:results} the results, and Section~\ref{sec:discussion} their interpretation and limitations; conclusions are given in Section~\ref{sec:conclusion}. The symbols are listed in Table~\ref{tab:nomenclature} (Appendix~\ref{app:nomenclature}).
+
+\section{Materials and Methods}\label{sec:methods}
+
+The workflow of the study is summarised in Figure~\ref{fig:flow}. In brief, the published model was first evaluated with station data; a viaduct model was then formulated, calibrated on the reported restriction days with satellite and reanalysis forcing, tested on held-out days and on a ground-level measurement, and used to estimate the frequency of restrictions. Machine-learning emulators and a forecast-based warning were finally trained on the physical model and evaluated on years and forecasts that were not used in any earlier step.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm, font=\footnotesize,
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=8mm, text width=23mm, fill=#1},
+  box/.default=white, >={Stealth[length=1.8mm]}]
+  \node[box=gray!10] (news) {Reported restrictions\\2021--2026 (news)};
+  \node[box=gray!10, right=of news] (nasa) {NASA POWER\\2021--2026, hourly};
+  \node[box=gray!10, right=of nasa] (stn) {Station 38457\\2023--2025};
+  \node[box=gray!10, right=of stn] (om) {Open-Meteo forecasts\\2024--2026};
+  \node[box=orange!15, below=7mm of nasa, xshift=-17mm] (m1) {Viaduct model M1\\(rail + slab deck)};
+  \node[box=orange!15, below=7mm of stn] (m0) {Published model M0\\(evaluation)};
+  \node[box=orange!15, below=of m1] (cal) {Event calibration\\5000 samples};
+  \node[box=blue!8, left=of cal] (val) {Hold-out years,\\June days, Portugal};
+  \node[box=blue!8, below=of cal] (risk) {Restriction days,\\warming, map, force};
+  \node[box=blue!8, right=of risk] (ml) {ML emulators\\train 2022--24, test 2021/25/26};
+  \node[box=blue!8, right=of ml] (ew) {Early warning,\\lead 0--2 days};
+  \draw[->] (news) |- (cal); \draw[->] (nasa) -- (m1); \draw[->] (stn) -- (m0);
+  \draw[->] (m1) -- (cal); \draw[->] (cal) -- (val); \draw[->] (cal) -- (risk);
+  \draw[->] (cal.east) -| (ml.north); \draw[->] (ml) -- (ew); \draw[->] (om) |- (ew.north east);
+\end{tikzpicture}
+\caption{Workflow of the study. Grey: data; orange: physical models and calibration; blue: tests and applications. Each arrow passes information only forward in time or to held-out data.\label{fig:flow}}
+\end{figure}
+
+\subsection{Study Area and Rail Profile}
+
+Only track exposed to the sun is relevant for heat restrictions. In Tashkent this comprises the elevated ring line and the elevated section of the Sergeli line. The first section of the ring line, from Do'stlik-2 to Quyliq, is \qty{11}{\km} long, has 7 stations and was opened in August 2020 \cite{kun2020}, and the second section, from Quyliq towards Sergeli, is about \qty{11.6}{\km} long \cite{kun2021}. Most of the ring line was closed between June and October 2025 for the replacement of rails and sleepers and was fully reopened on 1 November 2025. The geometry of the line was taken from OpenStreetMap \cite{osm}: the ways tagged as subway on bridges, excluding depot and service tracks, add up to \qty{54.0}{\km} of single track. Each straight segment was assigned the nearest of four track azimuths (\ang{0}, \ang{45}, \ang{90} and \ang{135}); by length, 18\%, 35\%, 18\% and 29\% of the elevated track fall into these classes. The rail temperature was simulated for the four azimuths, and unless stated otherwise the hottest of the four is reported, since a restriction applies to the whole line. No public specification of the rail profile used by the metro was found, and the R65 profile that is standard on the Uzbek network was therefore assumed (height \qty{180}{\mm}, foot width \qty{150}{\mm}, cross-sectional area \qty{82.65}{\cm\squared}) \cite{gost51685}; its outline was obtained by scaling the UIC60 profile to the published R65 dimensions and area.
+
+\subsection{Meteorological Data}
+
+Three sources of hourly weather data were used (Table~\ref{tab:data}). Observations from the Tashkent meteorological station (WMO 38457) were obtained from Meteostat \cite{meteostat} for 1 June 2023 to 1 January 2026; because the station does not measure irradiance, clear-sky irradiance was computed with the Ineichen model in \texttt{pvlib} \cite{ineichen2002,holmgren2018} and reduced for cloud cover according to Kasten and Czeplak \cite{kasten1980}. Since the station record does not cover the restriction days of 2021, 2022 and 2026, hourly NASA POWER data \cite{nasapower} were obtained for the station location for January 2021 to November 2026. They include global, direct and diffuse irradiance and downward longwave radiation from CERES satellite products \cite{wielicki1996} and air temperature, wind speed, humidity and precipitation from the MERRA-2 reanalysis \cite{gelaro2017}. At the time of retrieval (December 2026), the satellite irradiance ended on 31 August 2026. NASA POWER values are hourly means labelled at the start of the hour, so they were shifted by \qty{30}{\minute} and converted to local time (UTC+5); all simulations cover May to September. For the summers of 2023--2025 (428 days), the daily maximum air temperature of NASA POWER was on average \qty{0.65}{\celsius} lower than at the station (standard deviation \qty{1.39}{\celsius}, $r = 0.97$), but on the 92 days with a station maximum of at least \qty{38}{\celsius} the mean difference was only \qty{-0.03}{\celsius}. The effect of the overall offset was tested by repeating the calibration and the frequency analysis with the NASA POWER air temperature raised by \qty{0.65}{\celsius}. Finally, archived forecasts of the Open-Meteo service \cite{openmeteo} were obtained for 2024--2026 for lead times of 0, 1 and 2 days (air temperature, cloud cover, \qty{10}{\m} wind speed and short-wave radiation); they were used only in the warning experiment.
+
+\begin{table}[H]
+\caption{Data sources used in this study.\label{tab:data}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{lllX}
+\toprule
+\textbf{Source} & \textbf{Period} & \textbf{Variables} & \textbf{Use} \\
+\midrule
+Station WMO 38457 & 06/2023--12/2025 & $T_a$, RH, wind, cloud & M0 evaluation; bias check \\
+NASA POWER (CERES) & 01/2021--08/2026 & $G_h$, $G_b$, $G_d$, $L_\downarrow$ & M1; ML training and testing \\
+NASA POWER (MERRA-2) & 01/2021--11/2026 & $T_a$, RH, wind, rain & M1; ML training and testing \\
+Open-Meteo forecasts & 01/2024--11/2026 & $T_a$, cloud, wind, $G_h$; leads 0--2 d & Early warning \\
+OpenStreetMap & 2026 & Track geometry, bridges & Azimuth classes; map \\
+News reports & 2021--2026 & Dated restrictions & Calibration; validation \\
+Bragan\c{c}a test track & 9 August 2020 & Measured rail temperature & Falsification test \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\subsection{Reported Speed Restrictions}
+
+Heat-related restrictions were compiled from news reports quoting press releases of the Tashkent Metro (Table~\ref{tab:events}). Eight restriction days fall within the NASA POWER period, two in June (2021 and 2022) and six in July (2022 and 2026), and a rail temperature is given in only one report (\qty{65}{\celsius} on 22 July 2022). The announcement of 15 July 2026 stated that the speed would be reduced every day until 18:00 but gave no end date \cite{kun2026}; the restriction was therefore assumed to remain in force on 16, 17 and 19 July, the hottest days of that week. This assumption is uncertain, because the ring line was also partly closed after a ceiling failure at Turon station on 16 July and operated on a modified timetable for inspections on 17--19 July \cite{kunturon2026,uza2026}. The reports give the start of a restriction regime rather than a daily log, and the announcement of 2023 describes a regime for the whole hot season \cite{qalampir2023}. Days without a report can therefore not be treated as days without a restriction; a search of Russian-, Uzbek- and English-language news for days on which normal operation at high air temperature was explicitly reported returned no such day.
+
+\begin{table}[H]
+\caption{Heat-related events on the elevated lines of the Tashkent Metro compiled from news reports.\label{tab:events}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{lXll}
+\toprule
+\textbf{Date} & \textbf{Event} & \textbf{Speed Limit} & \textbf{Reported Value} \\
+\midrule
+2021-06-02 & Restriction on the ring line until 18:00 \cite{kursiv2021} & 30--35 km/h & -- \\
+2022-06-27 & Restriction 12:00--18:00 & reduced & -- \\
+2022-07-20 & Restriction during heatwave \cite{spot2022a} & 40 km/h & -- \\
+2022-07-22 & Restriction 14:00--18:00 \cite{spot2022b} & 25 km/h & rail \qty{65}{\celsius} \\
+2023-06-01 & Seasonal regime announced \cite{qalampir2023} & by rule & rails may exceed \qty{70}{\celsius} \\
+06--10/2025 & Ring line closed for track renewal & -- & -- \\
+2026-07-15 & Restriction on all elevated lines, daily until 18:00 \cite{kun2026} & 40 km/h & rail $>$\qty{55}{\celsius} \\
+2026-07-16/17/19 \textsuperscript{1} & Restriction assumed to remain in force & 40 km/h & air up to \qty{46}{\celsius} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\noindent{\footnotesize{\textsuperscript{1} Not reported separately; inferred from the announcement of 15 July 2026.}}
+\end{table}
+
+\subsection{Published Rail-Temperature Model (M0)}
+
+The CNU model \cite{hong2019} treats one metre of rail as a lumped mass with temperature $T$:
+\begin{equation}
+\rho\, c_p(T)\, A\, \frac{\mathrm{d}T}{\mathrm{d}t}
+= \alpha\, A_s(t)\, G_b
+- h(v)\, P\, (T - T_a)
+- \varepsilon_r\, \varepsilon_a\, \sigma\, P \left(T^4 - T_a^4\right),
+\label{eq:cnu}
+\end{equation}
+where $\rho = \qty{7850}{\kg\per\cubic\m}$ is the density of steel, $A$ the cross-sectional area, $\alpha$ the solar absorptivity of the rail, $A_s(t)$ the area per unit length exposed to the direct beam (a function of the rail profile, the track azimuth and the solar position), $G_b$ the direct normal irradiance, $P$ the exposed perimeter, $T_a$ the air temperature, $\varepsilon_r = 0.7$ and $\varepsilon_a = 0.5$ the emissivities of the rail and its surroundings and $\sigma$ the Stefan--Boltzmann constant. The specific heat follows EN~1993-1-2 \cite{en1993}, $c_p(T) = 425 + 0.773\,T - 1.69\times10^{-3}\,T^2 + 2.22\times10^{-6}\,T^3$ (\unit{\joule\per\kg\per\kelvin}, $T$ in \unit{\celsius}), and the convective coefficient depends on the wind speed $v$ as $h = 5.6 + 4.0\,v$ for $v \le \qty{5}{\m\per\s}$ and $h = 7.2\,v^{0.78}$ above. The published configuration, M0, uses $\alpha = 0.8$ and the wind speed at \qty{10}{\m}. Equation~(\ref{eq:cnu}) was re-implemented in vectorised Python and integrated with an implicit Euler scheme with hourly steps and a Newton iteration at each step; the re-implementation reproduces \texttt{railtemp} to within \qty{0.0002}{\celsius} and is about 300 times faster, which made Monte Carlo calibration feasible.
+
+\subsection{Viaduct Model (M1)}
+
+Equation~(\ref{eq:cnu}) assumes that the rail exchanges longwave radiation with surroundings at air temperature and that only the direct beam heats it. On an elevated viaduct, the upper part of the rail views a sky that is colder than the air, whereas the lower part views a concrete deck that is heated by the sun and reflects part of the irradiance (Figure~\ref{fig:schematic}). The exposed perimeter was therefore divided into an upper part, $F_\mathrm{up} P$, which views the sky, and a lower part, $(1 - F_\mathrm{up}) P$, which views the deck:
+\begin{equation}
+\begin{split}
+\rho\, c_p(T)\, A\, \frac{\mathrm{d}T}{\mathrm{d}t}
+={}& \alpha A_s G_b + \alpha F_\mathrm{up} P\, G_d + \alpha (1-\alpha_c)(1-F_\mathrm{up}) P\, G_h - h(f_w v)\, P\,(T - T_a)\\
+&- \varepsilon_r \sigma P \left[F_\mathrm{up}\left(T^4 - T_\mathrm{sky}^4\right) + \left(1 - F_\mathrm{up}\right)\left(T^4 - T_\mathrm{deck}^4\right)\right],
+\end{split}
+\label{eq:ext}
+\end{equation}
+where $G_d$ and $G_h$ are the diffuse and global horizontal irradiance, $\alpha_c$ is the solar absorptivity of the deck (so that $1-\alpha_c$ of the global irradiance is reflected towards the underside of the rail), and $f_w$ scales the \qty{10}{\m} wind speed to rail level. A value of $f_w$ well below one is expected: for a logarithmic wind profile with a roughness length of a few decimetres, the wind speed at \qtyrange{0.2}{0.5}{\m} above a deck is only a fraction of the \qty{10}{\m} value, and the trough between the rails is sheltered further. The underside of the rail foot, which rests on pads, was excluded from the perimeter, so that $P = \qty{0.547}{\m}$. The sky-view share was derived from the R65 profile instead of being fitted: each element of the outline with outward unit normal $\mathbf{n}$ views the sky with the factor $(1+n_z)/2$, and the perimeter-weighted mean of this factor gives $F_\mathrm{up} = 0.633$ (0.50 if the foot base were included). Shading of the rail by itself and by the second rail was neglected. The effective sky temperature was obtained from the satellite downward longwave radiation as $T_\mathrm{sky}^4 = L_\downarrow / \sigma$; when only cloud cover was available (forecasts), the clear-sky relation of Swinbank \cite{swinbank1963} was combined with the air temperature according to the cloud fraction $c$, $T_\mathrm{sky}^4 = (1 - c)(0.0552\, T_a^{1.5})^4 + c\, T_a^4$ (temperatures in kelvin).
+
+The deck surface temperature was computed with a one-dimensional heat-conduction model of the concrete slab (thickness \qty{0.25}{\m}, ten layers, thermal conductivity \qty{1.8}{\W\per\m\per\kelvin}, density \qty{2400}{\kg\per\cubic\m}, specific heat \qty{900}{\joule\per\kg\per\kelvin}). The upper surface absorbs $\alpha_c G_h$, loses heat by convection with $h(f_w v)$ and exchanges longwave radiation with the sky with an emissivity of 0.9; the lower surface exchanges heat with the air with a combined coefficient of \qty{4}{\W\per\m\squared\per\kelvin}. The equations were discretised with implicit finite differences, the radiation term was linearised around the previous time step, and the tridiagonal system was solved with the Thomas algorithm at each hourly step. In a test on 22 July 2022 (air maximum \qty{43.6}{\celsius}), the deck surface reached \qty{48.6}{\celsius}, \qty{53.2}{\celsius}, \qty{57.8}{\celsius} and \qty{60.8}{\celsius} for $\alpha_c = 0.5$, 0.65, 0.8 and 0.9, and peaked at 14:30, two hours after the irradiance, which reflects the heat storage of the slab. The earlier version of this study used an empirical deck excess proportional to the irradiance and a fitted sky-view share; that parameterisation and the exploratory parameter grid that preceded it are described in Appendix~\ref{app:earlier} for completeness.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95, >={Stealth[length=2.2mm]}, font=\small]
+  \fill[gray!25] (-4.5,-0.8) rectangle (4.5,0);
+  \draw[gray!60] (-4.5,0) -- (4.5,0);
+  \node[black!75, anchor=center] at (0,-0.4) {concrete slab: 1-D conduction, absorbs $\alpha_c G_h$};
+  \fill[gray!70!black] (-0.75,0) -- (0.75,0) -- (0.75,0.15) -- (0.12,0.35) -- (0.12,1.25) -- (0.38,1.35) -- (0.38,1.75) -- (-0.38,1.75) -- (-0.38,1.35) -- (-0.12,1.25) -- (-0.12,0.35) -- (-0.75,0.15) -- cycle;
+  \draw[orange!80!black, thick] (-3.4,3.4) circle (0.32);
+  \draw[->, orange!80!black, thick] (-3.0,3.0) -- (-0.5,1.85) node[pos=0.35, below left=0pt] {$\alpha A_s G_b$};
+  \draw[->, orange!60!black, dashed] (-0.15,3.5) -- (-0.15,1.9); \node[orange!60!black, above] at (-0.15,3.5) {diffuse $\alpha F_\mathrm{up} P G_d$};
+  \draw[->, orange!60!black, dashed] (1.9,0.3) -- (0.8,0.6) node[pos=0.0, right] {reflected $(1-\alpha_c) G_h$};
+  \draw[->, blue!70!black, decorate, decoration={snake, amplitude=0.6mm, segment length=2.5mm, post length=1.5mm}] (0.4,1.8) -- (2.0,3.1) node[right] {longwave to sky, $T_\mathrm{sky}$};
+  \draw[->, red!70!black, decorate, decoration={snake, amplitude=0.6mm, segment length=2.5mm, post length=1.5mm}] (-2.2,0.05) -- (-0.8,0.9);
+  \node[red!70!black, anchor=east] at (-2.0,0.75) {longwave from deck, $T_\mathrm{deck}$};
+  \draw[->, teal!70!black, thick] (0.5,1.2) -- (2.2,1.2) node[right] {convection $h(f_w v)(T-T_a)$};
+\end{tikzpicture}
+\caption{Energy exchanges of a rail on an elevated concrete viaduct in model M1 (Equation~(\ref{eq:ext})). The published CNU model (Equation~(\ref{eq:cnu})) contains only the direct beam, convection and longwave exchange with surroundings at air temperature.\label{fig:schematic}}
+\end{figure}
+
+\subsection{Calibration on Reported Restriction Days}
+
+Three parameters of M1 were calibrated: the rail absorptivity $\alpha$, the wind factor $f_w$ and the deck absorptivity $\alpha_c$. A total of $N = 5000$ parameter vectors $\boldsymbol{\theta}_i$ were drawn from broad uniform distributions, $\alpha \sim U(0.75, 0.97)$, $f_w \sim U(0.25, 1.0)$ and $\alpha_c \sim U(0.40, 0.95)$, and the base prior was defined as the physically most plausible subset ($\alpha \in [0.80, 0.95]$, $f_w \in [0.3, 1.0]$, $\alpha_c \in [0.5, 0.9]$). For each sample and event day $d$, the daily maximum rail temperature $\hat T_d(\boldsymbol{\theta}_i)$ was computed as the maximum over the four track azimuths after a five-day spin-up of the deck and the rail. The likelihood combines a logistic term for the six July days $\mathcal{D}_{55}$ on which the rail was reported or assumed to exceed \qty{55}{\celsius} and a Gaussian term for the reported reading of \qty{65}{\celsius}:
+\begin{equation}
+\mathcal{L}(\boldsymbol{\theta}) = \prod_{d \in \mathcal{D}_{55}} \Lambda\!\left(\frac{\hat T_d(\boldsymbol{\theta}) - 55}{s}\right)
+\times \exp\!\left[-\frac{\left(\hat T_{\mathrm{22\,Jul\,2022}}(\boldsymbol{\theta}) - 65\right)^2}{2\tau^2}\right],
+\label{eq:lik}
+\end{equation}
+where $\Lambda(x) = 1/(1 + e^{-x})$, $s = \qty{1.5}{\celsius}$ and $\tau = \qty{4}{\celsius}$; the relatively large $\tau$ allows for the possibility that a single reading refers to a local hot spot. The normalised weights $w_i \propto \mathcal{L}(\boldsymbol{\theta}_i)$ define a weighted sample from the posterior distribution; weighted medians were used as point estimates, uncertainty was expressed by weighted 5--95\% quantiles, and the effective sample size was computed as $N_\mathrm{eff} = (\sum_i w_i)^2 / \sum_i w_i^2$ \cite{kish1965}. The two June days were excluded from the calibration, because no rail temperature was reported, and were kept as test days. To test the transfer between years, Equation~(\ref{eq:lik}) was also evaluated with the events of a single year: weights from the 2022 events only were used to predict the 2026 events, and vice versa. The model with the weighted medians of the 2022-only calibration (M1-2022) contains no information from 2025 or 2026 and was therefore used as the target of the machine-learning experiments. The sensitivity of the calibration to its assumptions was assessed by varying $s$ (0.75 and \qty{3}{\celsius}) and $\tau$ (2 and \qty{8}{\celsius}), by omitting the \qty{65}{\celsius} reading, by using only the reported day of 15 July 2026 instead of the four assumed days, by treating the June days as restriction days as well, and by using the broad instead of the base prior.
+
+\subsection{Falsification Test on Ground-Level Track}
+
+A model that has been made warmer to explain the restrictions on a viaduct should not also be too warm for ground-level track. M1 was therefore applied, with the posterior medians of the Tashkent calibration, to the only measured reference day distributed with \texttt{railtemp} (Bragan\c{c}a, Portugal, 9 August 2020; five-minute rail and air temperature, solar radiation and wind; UIC54 rail, track azimuth \ang{93}). Since it is not documented whether the measured solar radiation is global or direct, both interpretations were tested (global irradiance split into direct and diffuse parts with the Erbs correlation \cite{erbs1982}, or the measured value taken as direct normal irradiance). The viaduct-specific terms were switched on and off one at a time, namely the reflection by a deck and the reduced wind factor.
+
+\subsection{Restriction Frequency, Warming and Thermal Force}
+
+A day was counted as a restriction day when the hourly rail temperature of the hottest azimuth exceeded \qty{55}{\celsius} at least once. M1 was run for the summers of 2021--2026 with 1000 parameter vectors resampled from the posterior, and the results were summarised by the median and the 5--95\% quantiles over these draws. The same runs provided the number of hours above \qty{55}{\celsius}, their distribution over the day and the number of days for each azimuth class, which was mapped onto the OpenStreetMap segments. Warming scenarios were constructed by adding \qty{1}{\celsius} or \qty{2}{\celsius} to every hourly air temperature in both the deck and the rail model; they are sensitivity tests rather than downscaled climate projections. To relate the rail temperatures to buckling, the axial stress in a fully restrained rail, $\sigma_x = E\,\alpha_T\,(T - T_\mathrm{fix})$, and the corresponding force $N = \sigma_x A$ were computed for the annual maximum rail temperature, with $E = \qty{210}{\giga\pascal}$, $\alpha_T = \qty{1.18e-5}{\per\kelvin}$ and fixing temperatures $T_\mathrm{fix}$ of 25--\qty{40}{\celsius}, since the actual fixing temperature after the 2025 renewal is not public.
+
+\subsection{Machine-Learning Emulators and Leakage Control}
+
+Because no measured rail temperatures are available, the machine-learning models were trained on simulated rail temperatures and therefore act as emulators of the physical model. The target was the hourly rail temperature of the hottest azimuth simulated with M1-2022 and NASA POWER forcing. Three feature sets were compared: meteorological variables only (air temperature, relative humidity, wind speed, precipitation and cloud amount); the feature set of Hong et al. \cite{hong2021}, which adds total solar irradiance and solar azimuth and altitude; and the same set extended with the satellite global, direct and diffuse irradiance. Five model types were used, following \cite{hong2021}: XGBoost \cite{chen2016}, SVR with a radial basis function kernel, a random forest, a neural network with one hidden layer of 64 units, and second-order polynomial regression (PR2), all implemented with scikit-learn \cite{pedregosa2011}. Two empirical rules served as baselines, $T = 1.5\,T_a$ \cite{hunt1994} and $T = T_a + \qty{17}{\celsius}$ \cite{zhang2008}.
+
+The data were split by year rather than by hour: the models were trained on the summers of 2022--2024 and evaluated on 2025 and 2026, which were not used in any step of model development, and on 2021 as an additional out-of-time year. Hyperparameters were selected by grid search with leave-one-year-out cross-validation within the training years, feature scaling was fitted inside the pipelines on the training folds only, and no lagged values of the target were used. Because the physical target was calibrated only on the 2022 events, neither the target nor the models contain information about the 2026 restriction days. The stochastic models (XGBoost, random forest and neural network) were refitted with five random seeds. Confidence intervals of the test RMSE were obtained with a moving-block bootstrap over days \cite{kunsch1989} (blocks of five days, 1000 resamples), so that the serial correlation of hourly errors is respected, and pairs of models were compared with the Diebold--Mariano test \cite{diebold1995} on daily mean squared-error differences with a Newey--West variance (lag 5) \cite{newey1987}. To quantify the effect of the splitting strategy, the same models were also evaluated with a random 70/30 split of the hourly data from 2022--2024, as in the original study.
+
+\subsection{Forecast-Based Early Warning}
+
+The warning experiment used the archived Open-Meteo forecasts instead of emulated forecasts. For each lead time (same day, one day and two days ahead), the forecast air temperature and wind speed were first mapped onto the NASA POWER distributions by quantile mapping fitted on the summer of 2024, the forecast short-wave radiation was split into direct and diffuse parts with the Erbs correlation \cite{erbs1982}, and the sky temperature was derived from the forecast cloud cover. Two predictors were compared: M1 with the posterior medians driven by the forecast, and an XGBoost model trained on NASA POWER for 2022--2024 with forecastable features only (air temperature, cloud cover, wind speed, global irradiance and solar position). The predicted daily maxima of both were corrected by a linear model output statistics (MOS) regression fitted on 2024 against M1 driven by NASA POWER, and evaluated in 2025 and 2026. A warning was issued when the corrected daily maximum exceeded \qty{55}{\celsius} or a safety threshold of \qty{53}{\celsius}. The skill was described by the probability of detection (POD) and the false-alarm ratio (FAR), $\mathrm{POD} = H/(H + M)$ and $\mathrm{FAR} = F/(H + F)$, where $H$, $M$ and $F$ denote hits, misses and false alarms with respect to the restriction days of M1 driven by NASA POWER.
+
+During the preparation of this study, a generative artificial intelligence tool (Claude, Anthropic) was used to assist with programming and language editing. All code, results and text were checked by the authors, who take full responsibility for the content.
+
+\section{Results}\label{sec:results}
+
+\subsection{Performance of the Published Model}
+
+When driven by station data for the summers of 2023--2025, M0 never exceeded \qty{50.8}{\celsius}. On the 16 days with an air maximum of at least \qty{41}{\celsius}, its mean daily maximum was \qty{47.8}{\celsius}, whereas the reports imply rail temperatures of \qtyrange{55}{65}{\celsius} under similar conditions. With NASA POWER forcing, M0 remained below \qty{55}{\celsius} on all eight restriction days (Table~\ref{tab:eventval}), with a highest value of \qty{53.3}{\celsius} on 19 July 2026, when the air temperature reached \qty{46.2}{\celsius}. The published model therefore underestimates the rail temperature by roughly \qtyrange{10}{15}{\celsius} in the range in which restrictions are triggered. On the measured Portuguese reference day, by contrast, M0 predicts a maximum of \qty{53.5}{\celsius} against \qty{54.7}{\celsius} measured (RMSE \qty{2.66}{\celsius}, bias \qty{-2.23}{\celsius}), so the discrepancy in Tashkent is attributed to processes that are absent for ground-level track rather than to an error in the formulation.
+
+\subsection{Calibration of the Viaduct Model}
+
+The posterior distribution of the three parameters is shown in Figure~\ref{fig:posterior} and summarised in Table~\ref{tab:posterior}. With the base prior, the effective sample size was 1442 of 5000. The posterior medians were $\alpha = 0.89$ (90\% interval 0.81--0.94), $f_w = 0.49$ (0.32--0.84) and $\alpha_c = 0.65$ (0.51--0.86), all within physically plausible ranges. The data constrained mainly the wind factor, whose posterior is shifted towards low values, whereas the posteriors of the two absorptivities remained close to their priors; this indicates that the restriction days contain information mainly on the combination of strong heating and weak ventilation, not on each process separately. Calibration on the events of a single year gave almost identical values (2022 only: 0.89, 0.51, 0.65; 2026 only: 0.88, 0.56, 0.67). The diurnal cycle during the heatwave of July 2022 is shown in Figure~\ref{fig:diurnal}. On 22 July 2022 the deck surface reached \qty{54.0}{\celsius} (\qtyrange{49.2}{62.1}{\celsius}) at 14:30, about \qty{10}{\celsius} above the air, and the rail of the hottest azimuth peaked at \qty{63.4}{\celsius}, about \qty{20}{\celsius} above the air.
+
+\begin{table}[H]
+\caption{Prior ranges and posterior estimates of the M1 parameters (weighted median and 5--95\% quantiles). The sky-view share $F_\mathrm{up} = 0.633$ was derived from the rail geometry and not calibrated.\label{tab:posterior}}
+\begin{tabularx}{\textwidth}{Xlll}
+\toprule
+\textbf{Parameter} & \textbf{Base Prior} & \textbf{All July Days} & \textbf{2022 Only} \\
+\midrule
+Rail absorptivity $\alpha$ & $U(0.80, 0.95)$ & 0.89 (0.81--0.94) & 0.89 (0.81--0.94) \\
+Wind factor at rail level $f_w$ & $U(0.3, 1.0)$ & 0.49 (0.32--0.84) & 0.51 (0.32--0.87) \\
+Deck absorptivity $\alpha_c$ & $U(0.5, 0.9)$ & 0.65 (0.51--0.86) & 0.65 (0.51--0.86) \\
+Effective sample size & -- & 1442 & 1609 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig_v6_posterior.png}
+\end{adjustwidth}
+\caption{Prior (grey) and likelihood-weighted posterior (orange) of the three calibrated parameters of M1. Diagonal: marginal distributions with the posterior median; lower panels: 1500 weighted resamples. Base prior, six July restriction days and the \qty{65}{\celsius} reading.\label{fig:posterior}}
+\end{figure}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v6_diurnal.png}
+\end{adjustwidth}
+\caption{(\textbf{a}) Global horizontal irradiance and (\textbf{b}) simulated deck-surface and rail temperatures (hottest azimuth) during the heatwave of 20--22 July 2022. Lines: median of 1000 posterior draws; bands: 5--95\% range. The diamond marks the reported rail temperature of \qty{65}{\celsius}.\label{fig:diurnal}}
+\end{figure}
+
+The sensitivity of the calibration is summarised in Table~\ref{tab:sens}. Across all variants, the predicted maximum on 22 July 2022 ranged from 62.2 to \qty{64.8}{\celsius}, and the lowest probability of exceeding \qty{55}{\celsius} on any July day remained between 0.89 and 1.00. The June days were the most sensitive quantity: their highest probability of exceeding \qty{55}{\celsius} varied from 0.51 to 0.95, depending mainly on whether they were themselves included in the likelihood. Raising the NASA POWER air temperature by \qty{0.65}{\celsius} left the posterior practically unchanged ($\alpha = 0.89$, $f_w = 0.51$, $\alpha_c = 0.66$).
+
+\begin{table}[H]
+\caption{Sensitivity of the calibration: predicted maximum rail temperature on 22 July 2022, highest probability of exceeding \qty{55}{\celsius} on the June days and lowest probability on the July days.\label{tab:sens}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variant} & $\boldsymbol{N_\mathrm{eff}}$ & $\boldsymbol{T_{\mathrm{22\,Jul}}}$ (\unit{\celsius}) & \textbf{max} $\boldsymbol{P_\mathrm{June}}$ & \textbf{min} $\boldsymbol{P_\mathrm{July}}$ \\
+\midrule
+Base (all July days, $s = 1.5$, $\tau = 4$) & 1442 & 63.4 & 0.72 & 0.98 \\
+2022 events only & 1609 & 63.2 & 0.66 & 0.96 \\
+2026 events only & 2040 & 62.2 & 0.51 & 0.89 \\
+$s = \qty{0.75}{\celsius}$ / $s = \qty{3}{\celsius}$ & 1585 / 1255 & 63.1 / 63.9 & 0.66 / 0.79 & 0.98 / 0.98 \\
+$\tau = \qty{2}{\celsius}$ / $\tau = \qty{8}{\celsius}$ & 966 / 1658 & 64.2 / 63.0 & 0.89 / 0.64 & 1.00 / 0.96 \\
+Without the \qty{65}{\celsius} reading & 1740 & 62.9 & 0.61 & 0.95 \\
+Only the reported day of 15 July 2026 & 1527 & 63.3 & 0.69 & 0.97 \\
+June days also above \qty{55}{\celsius} & 795 & 64.8 & 0.95 & 1.00 \\
+Broad prior & 3023 & 63.8 & 0.75 & 0.98 \\
+\bottomrule
+\end{tabular}
+\end{adjustwidth}
+\end{table}
+
+\subsection{Validation on Held-Out Restriction Days}
+
+The predictions for the eight restriction days are compared in Table~\ref{tab:eventval} and Figure~\ref{fig:events}. The most informative test is the transfer between years. Calibrated on 2022 alone, M1 assigned probabilities of 0.997--1.000 to rail temperatures above \qty{55}{\celsius} on all four 2026 restriction days, with medians of \qtyrange{60.5}{65.1}{\celsius}. Calibrated on 2026 alone, it gave a probability of 0.89 for 20 July 2022 and a daily maximum of \qty{62.2}{\celsius} (\qtyrange{58.6}{67.0}{\celsius}) for 22 July 2022, so that the reported \qty{65}{\celsius} lies within the out-of-sample interval. The two June days, which were not used in any calibration, were predicted at \qty{56.5}{\celsius} and \qty{55.5}{\celsius}, with probabilities of 0.72 and 0.59 of exceeding the threshold. These days are therefore borderline: the restrictions are consistent with rail temperatures just above \qty{55}{\celsius}, but the model cannot confirm them with confidence.
+
+\begin{table}[H]
+\caption{Daily maximum rail temperature (\unit{\celsius}, hottest azimuth) on the reported restriction days: published model M0, M1 calibrated on all July days, and M1 out of sample (July days: calibration on the other year; June days: calibration on all July days). Median (90\% interval) and probability of exceeding \qty{55}{\celsius}.\label{tab:eventval}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Day} & $\boldsymbol{T_{a,\max}}$ & \textbf{M0} & \textbf{M1} & \textbf{M1 Out of Sample} & $\boldsymbol{P(T > 55\,^\circ\mathrm{C})}$ \\
+\midrule
+2021-06-02 & 36.4 & 42.0 & 56.5 & 56.5 (52.6--60.6) & 0.72 \\
+2022-06-27 & 39.6 & 44.5 & 55.5 & 55.5 (51.9--59.5) & 0.59 \\
+2022-07-20 & 41.9 & 48.7 & 59.0 & 57.9 (54.4--62.5) & 0.89 \\
+2022-07-22 \textsuperscript{1} & 43.6 & 52.2 & 63.4 & 62.2 (58.6--67.0) & 1.00 \\
+2026-07-15 & 41.4 & 48.9 & 60.8 & 60.5 (56.9--64.3) & 1.00 \\
+2026-07-16 \textsuperscript{2} & 43.0 & 50.8 & 62.5 & 62.3 (58.6--66.2) & 1.00 \\
+2026-07-17 \textsuperscript{2} & 44.2 & 50.8 & 61.3 & 61.0 (57.1--65.0) & 1.00 \\
+2026-07-19 \textsuperscript{2} & 46.2 & 53.3 & 65.3 & 65.1 (61.4--69.0) & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{adjustwidth}
+\noindent{\footnotesize{\textsuperscript{1} Reported rail temperature \qty{65}{\celsius}. \textsuperscript{2} Restriction inferred from the announcement of 15 July 2026.}}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v6_events.png}
+\end{adjustwidth}
+\caption{Daily maximum rail temperature predicted by M1 on the eight reported restriction days, calibrated on all July days (blue) and without the year of the day (orange); median and 90\% interval. The diamond marks the only reported rail temperature; the shaded band lies below the restriction threshold.\label{fig:events}}
+\end{figure}
+
+\subsection{Falsification Test on Ground-Level Track}
+
+The results of the Portuguese test are given in Table~\ref{tab:portugal}. With all viaduct terms switched on, M1 overestimated the measured rail temperature on ground-level track: the peak was 62.2--\qty{67.7}{\celsius} against \qty{54.7}{\celsius} measured, depending on the interpretation of the solar radiation. Without deck reflection and with the full \qty{10}{\m} wind ($f_w = 1$), which corresponds to ballasted track in open terrain, the model gave a peak of \qty{57.3}{\celsius} and an RMSE of \qty{3.05}{\celsius} with a bias of only \qty{0.35}{\celsius} when the measured radiation was treated as global irradiance, which is close to the performance of M0 at that site. The calibrated values of $f_w$ and the deck reflection are therefore specific to the viaduct and cannot be transferred to ground-level track, whereas the remaining structure of the model is not falsified by the measurement.
+
+\begin{table}[H]
+\caption{Falsification test on the measured reference day (Bragan\c{c}a, 9 August 2020; measured peak \qty{54.7}{\celsius}) with the Tashkent posterior medians; global irradiance split with the Erbs correlation ($\alpha = 0.89$, $\alpha_c = 0.65$). M0 gives a peak of \qty{53.5}{\celsius}, an RMSE of \qty{2.66}{\celsius} and a bias of \qty{-2.23}{\celsius}.\label{tab:portugal}}
+\begin{tabularx}{\textwidth}{lcCCCC}
+\toprule
+\textbf{Solar Input} & $\boldsymbol{f_w}$ & \textbf{Deck Reflection} & \textbf{Peak (\unit{\celsius})} & \textbf{RMSE (\unit{\celsius})} & \textbf{Bias (\unit{\celsius})} \\
+\midrule
+Global & 0.49 & yes & 67.7 & 8.13 & 5.40 \\
+Global & 0.49 & no & 60.9 & 4.17 & 2.08 \\
+Global & 1.00 & yes & 63.2 & 6.15 & 3.24 \\
+Global & 1.00 & no & 57.3 & 3.05 & 0.35 \\
+Direct beam & 0.49 & yes & 62.2 & 4.33 & 0.19 \\
+Direct beam & 0.49 & no & 55.1 & 3.84 & $-3.21$ \\
+Direct beam & 1.00 & yes & 58.6 & 3.74 & $-1.33$ \\
+Direct beam & 1.00 & no & 52.4 & 4.56 & $-4.28$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Frequency of Restriction Days}
+
+The restriction days implied by M1 are listed in Table~\ref{tab:risk} and shown in Figure~\ref{fig:risk}. The median number of days above \qty{55}{\celsius} ranged from 33 in 2024 to 51 in 2021 and 2025 and reached 54 in 2026, although that summer is covered only until August. Averaged over the complete summers 2021--2025, the median was 44 days, but the 90\% interval was very wide (12--90 days), because the number of moderately hot days depends strongly on the poorly constrained wind factor. Days above \qty{60}{\celsius}, on which the limit falls further, occurred about five times per summer (median; 90\% interval 0--29), and the median annual maximum was \qtyrange{62.2}{65.4}{\celsius}. All hours above \qty{55}{\celsius} fell between 09:00 and 18:00 local time, with a peak at 13:00--14:00 (Figure~\ref{fig:risk}b), which agrees with the operator's practice of ending the restrictions at 18:00. Warming by \qty{1}{\celsius} and \qty{2}{\celsius} increased the summer mean to 56 and 66 days, i.e., by about ten days per degree (median of the per-draw increase 10.4 days per degree, 90\% interval 5.8--12.8). When the NASA POWER air temperature was raised by \qty{0.65}{\celsius} in both the calibration and the simulation, the number of days increased by two to five per summer (38--56 days), because the one-sided likelihood does not compensate the offset. The values for 2025 describe the weather of that summer only, since most of the ring line was closed for track renewal.
+
+\begin{table}[H]
+\caption{Restriction days per summer simulated with M1 for the hottest azimuth (median and 90\% interval over 1000 posterior draws); 2026 covers May--August only.\label{tab:risk}}
+\begin{tabularx}{\textwidth}{lCCCC}
+\toprule
+\textbf{Summer} & \textbf{Days $>$ 55 \unit{\celsius}} & \textbf{Days $>$ 60 \unit{\celsius}} & \textbf{Maximum (\unit{\celsius})} & \textbf{Hours $>$ 55 \unit{\celsius}} \\
+\midrule
+2021 & 51 (13--106) & 5 & 64.0 (60.7--67.9) & 225 \\
+2022 & 40 (10--82) & 5 & 63.4 (60.2--67.3) & 184 \\
+2023 & 42 (12--83) & 4 & 62.2 (59.2--65.9) & 178 \\
+2024 & 33 (10--80) & 4 & 63.0 (59.6--66.7) & 131 \\
+2025 & 51 (14--97) & 7 & 62.9 (59.7--66.7) & 239 \\
+2026 & 54 (25--88) & 10 & 65.4 (62.1--69.1) & 267 \\
+\midrule
+Mean 2021--2025 & 44 (12--90) & 5 (0--29) & -- & 192 \\
+Mean, $+1$ \unit{\celsius} & 56 (18--99) & 7 (1--40) & -- & 261 \\
+Mean, $+2$ \unit{\celsius} & 66 (26--108) & 14 (2--51) & -- & 331 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v6_risk.png}
+\end{adjustwidth}
+\caption{Restriction frequency simulated with M1: (\textbf{a}) days per summer above \qty{55}{\celsius} for the present climate and with the air temperature raised by 1 and \qty{2}{\celsius} (median and 90\% interval of 1000 posterior draws; 2026 covers May--August only); (\textbf{b}) distribution of the hours above \qty{55}{\celsius} over the day, 2021--2026.\label{fig:risk}}
+\end{figure}
+
+The differences between the track orientations were small compared with the parameter uncertainty (Figure~\ref{fig:map}). Averaged over 2021--2026, the median number of days above \qty{55}{\celsius} was 37 for north--south track, 38 for the \ang{45} class, 40 for east--west track and 42 for the \ang{135} class, so that the length-weighted mean over the elevated network was about 39 days. Track running from north-west to south-east, which faces the afternoon sun most directly, heats most often.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/fig_v6_map.png}
+\caption{Elevated track of the Tashkent Metro (OpenStreetMap, bridge sections) coloured by the median number of days per summer above \qty{55}{\celsius} for its orientation class (mean of 2021--2026); underground and at-grade lines in grey.\label{fig:map}}
+\end{figure}
+
+The thermal force associated with these temperatures is summarised in Table~\ref{tab:force}. For a fixing temperature of \qty{30}{\celsius}, the annual maximum rail temperature exceeds the fixing temperature by \qty{33.5}{\celsius} in the median draw-year and by \qty{37.5}{\celsius} at the 95th percentile, which corresponds to an axial stress of 83--\qty{93}{\mega\pascal} and a force of 686--\qty{769}{\kilo\newton} per rail. Each degree of rail temperature adds \qty{2.48}{\mega\pascal}, or about \qty{20}{\kilo\newton} per rail. Whether this margin is acceptable depends on the permissible temperature rise of the track, which is set by its lateral resistance and by the operator's norms and could not be checked in this study.
+
+\begin{table}[H]
+\caption{Temperature rise above the fixing temperature, axial stress and axial force in a fully restrained R65 rail at the annual maximum rail temperature (present climate; median and 95th percentile over 1000 posterior draws and the summers 2021--2026).\label{tab:force}}
+\begin{tabularx}{\textwidth}{CCCC}
+\toprule
+$\boldsymbol{T_\mathrm{fix}}$ (\unit{\celsius}) & $\boldsymbol{T_{\max} - T_\mathrm{fix}}$ (\unit{\celsius}) & \textbf{Stress (\unit{\mega\pascal})} & \textbf{Force per Rail (\unit{\kilo\newton})} \\
+\midrule
+25 & 38.5 / 42.5 & 95 / 105 & 788 / 871 \\
+30 & 33.5 / 37.5 & 83 / 93 & 686 / 769 \\
+35 & 28.5 / 32.5 & 71 / 81 & 583 / 666 \\
+40 & 23.5 / 27.5 & 58 / 68 & 481 / 564 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Machine-Learning Emulators on Unseen Years}
+
+The test errors are summarised in Table~\ref{tab:ml} and Figure~\ref{fig:ml}. The empirical rules based on air temperature alone deviated from the physical target by 9.1--\qty{9.3}{\celsius} ($1.5\,T_a$) and 13.0--\qty{13.3}{\celsius} ($T_a + \qty{17}{\celsius}$), and XGBoost with weather variables only still had an RMSE of 5.2--\qty{5.8}{\celsius}. With the feature set of Hong et al., the RMSE fell to 1.07--\qty{1.47}{\celsius} for XGBoost, SVR and the neural network, a level comparable with the original study, and the addition of satellite irradiance reduced it further to 0.54--\qty{0.91}{\celsius} for all models except the random forest (0.91--\qty{1.14}{\celsius}). The best model in every test year was SVR with satellite irradiance (0.54--\qty{0.76}{\celsius}). The variation between random seeds was small (standard deviation below \qty{0.03}{\celsius}, except 0.08--\qty{0.11}{\celsius} for the neural network with the Hong et al. features) compared with the 95\% bootstrap intervals, which spanned about \qtyrange{0.15}{0.70}{\celsius}. Global irradiance was the dominant feature of XGBoost with satellite data (79\% of the gain), followed by air temperature (11\%).
+
+\begin{table}[H]
+\caption{Test RMSE (\unit{\celsius}) of the emulators against the physical target M1-2022 (training 2022--2024). Mean over five seeds for XGBoost, random forest and neural network; 95\% moving-block bootstrap interval in brackets.\label{tab:ml}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{llCCC}
+\toprule
+\textbf{Features} & \textbf{Model} & \textbf{2021} & \textbf{2025} & \textbf{2026 (May--Aug)} \\
+\midrule
+Air temperature & $1.5\,T_a$ & 9.14 (8.74--9.59) & 9.10 (8.73--9.52) & 9.32 (8.84--9.79) \\
+ & $T_a + \qty{17}{\celsius}$ & 13.33 (13.09--13.54) & 13.29 (13.08--13.47) & 13.03 (12.86--13.18) \\
+Weather only & XGBoost & 5.72 (5.01--6.27) & 5.20 (4.75--5.64) & 5.76 (5.14--6.40) \\
+\midrule
+Hong et al. & XGBoost & 1.33 (1.04--1.51) & 1.07 (0.90--1.25) & 1.42 (1.12--1.67) \\
+ & Random forest & 1.47 (1.10--1.70) & 1.23 (1.04--1.44) & 1.45 (1.17--1.67) \\
+ & SVR & 1.34 (1.01--1.61) & 1.09 (0.89--1.27) & 1.47 (1.11--1.81) \\
+ & Neural network & 1.40 (1.07--1.65) & 1.17 (1.01--1.34) & 1.47 (1.14--1.73) \\
+ & PR2 & 2.13 (1.93--2.28) & 1.96 (1.84--2.09) & 2.11 (1.86--2.32) \\
+\midrule
++ Satellite irradiance & XGBoost & 0.79 (0.70--0.87) & 0.68 (0.60--0.75) & 0.88 (0.75--1.00) \\
+ & Random forest & 1.07 (0.88--1.22) & 0.91 (0.81--1.03) & 1.14 (0.94--1.31) \\
+ & SVR & 0.71 (0.58--0.84) & 0.54 (0.46--0.63) & 0.76 (0.60--0.89) \\
+ & Neural network & 0.72 (0.64--0.81) & 0.63 (0.56--0.72) & 0.82 (0.67--0.95) \\
+ & PR2 & 0.83 (0.75--0.91) & 0.71 (0.65--0.79) & 0.91 (0.77--1.05) \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v6_ml.png}
+\end{adjustwidth}
+\caption{Test RMSE of the emulators and of two empirical rules against the physical target in the three unseen summers (logarithmic axis; mean over seeds and 95\% block-bootstrap interval). ``+sun'': feature set of Hong et al.; ``+sat'': with satellite irradiance.\label{fig:ml}}
+\end{figure}
+
+The Diebold--Mariano tests (Table~\ref{tab:dm}) confirmed that the feature set matters more than the algorithm. Adding solar geometry to the weather variables and adding satellite irradiance to the solar geometry both reduced the daily squared error significantly in all three test years ($p < 0.001$). Between SVR and XGBoost with the Hong et al. features, the difference was not significant in any year ($p = 0.49$--0.75); with satellite irradiance, SVR was significantly better in 2025 and 2026 ($p < 0.01$) but not in 2021 ($p = 0.11$). The random 70/30 hourly split of the training years gave RMSE values that were up to 19\% lower than the mean error in 2025 and 2026 (2--19\% for all models except PR2 with satellite irradiance, for which both were equal within 1\%) (Table~\ref{tab:leak}); the largest optimism occurred for SVR with the Hong et al. features (1.04 versus \qty{1.28}{\celsius}) and for the neural network with satellite irradiance (0.63 versus \qty{0.76}{\celsius}). All emulators predicted daily maxima above \qty{55}{\celsius} on the four reported restriction days of 2026 (59.5--\qty{69.3}{\celsius}), as did the physical target M1-2022, which contains no information from 2026 (60.9--\qty{65.5}{\celsius}). Because even the model without solar features flagged these days, which were among the hottest of the summer, this check confirms consistency rather than discriminating between the models.
+
+\begin{table}[H]
+\caption{Diebold--Mariano tests on daily mean squared-error differences (model 1 minus model 2; negative values favour model 1), Newey--West variance with lag 5.\label{tab:dm}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{XXccc}
+\toprule
+\textbf{Model 1} & \textbf{Model 2} & \textbf{2021} & \textbf{2025} & \textbf{2026} \\
+\midrule
+XGBoost, weather only & XGBoost, Hong et al. & $+8.1$ ($<$0.001) & $+11.0$ ($<$0.001) & $+8.3$ ($<$0.001) \\
+XGBoost, Hong et al. & XGBoost, + satellite & $+3.6$ ($<$0.001) & $+4.4$ ($<$0.001) & $+4.0$ ($<$0.001) \\
+SVR, Hong et al. & XGBoost, Hong et al. & $+0.3$ (0.75) & $+0.5$ (0.64) & $+0.7$ (0.49) \\
+SVR, + satellite & XGBoost, + satellite & $-1.6$ (0.11) & $-9.5$ ($<$0.001) & $-2.8$ (0.005) \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\noindent{\footnotesize{DM statistic ($p$-value, two-sided).}}
+\end{table}
+
+\begin{table}[H]
+\caption{RMSE (\unit{\celsius}) obtained with a random 70/30 hourly split of 2022--2024 compared with the mean RMSE on the unseen years 2025 and 2026.\label{tab:leak}}
+\begin{tabularx}{\textwidth}{lCCCC}
+\toprule
+& \multicolumn{2}{c}{\textbf{Hong et al. Features}} & \multicolumn{2}{c}{\textbf{+ Satellite Irradiance}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Model} & \textbf{Random Split} & \textbf{Unseen Years} & \textbf{Random Split} & \textbf{Unseen Years} \\
+\midrule
+XGBoost & 1.06 & 1.24 & 0.73 & 0.78 \\
+Random forest & 1.25 & 1.34 & 1.01 & 1.03 \\
+SVR & 1.04 & 1.28 & 0.56 & 0.65 \\
+Neural network & 1.24 & 1.30 & 0.63 & 0.76 \\
+PR2 & 1.99 & 2.03 & 0.82 & 0.81 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Early Warning with Archived Forecasts}
+
+The warning scores obtained with the archived forecasts are summarised in Table~\ref{tab:warning} and Figure~\ref{fig:warning}. Without correction, M1 driven by the forecasts overestimated the daily maximum by 4.5--\qty{7.7}{\celsius}, mainly because the sky temperature derived from cloud cover is warmer than the satellite-based value; the quantile mapping of air temperature and wind reduced this bias only partly. After the linear MOS correction fitted on 2024, the mean absolute error of the daily maximum was 2.0--\qty{3.0}{\celsius} for both predictors. At the safety threshold of \qty{53}{\celsius} and a lead time of one day, the physical model detected 93\% of the restriction days in 2025 and 100\% in 2026 with false-alarm ratios of 0.26 and 0.35, and XGBoost detected 91\% and 100\% with false-alarm ratios of 0.25 and 0.31. At the operational threshold of \qty{55}{\celsius}, false alarms were less frequent (FAR 0.10--0.29) but up to 40\% of the restriction days were missed in 2025. All four reported restriction days of 2026 were warned at every lead time and with both predictors. According to M1, the rail exceeded \qty{55}{\celsius} for 131--267 hours per summer (median), whereas restricting every affected day from the start of service at 05:00 until 18:00 corresponds to 429--702 hours, i.e., 2.6--3.3 times longer. A complete journey along the approximately \qty{22}{\km} ring line takes up to about \qty{11}{\minute} longer under the \qty{40}{\km\per\hour} limit.
+
+\begin{table}[H]
+\caption{Forecast-based warning of restriction days with archived Open-Meteo forecasts after MOS correction (fitted on 2024): POD/FAR. Restriction days of M1 with NASA POWER forcing: 57 in 2025 and 60 in 2026 (May--August).\label{tab:warning}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{llCCCC}
+\toprule
+& & \multicolumn{2}{c}{\textbf{2025}} & \multicolumn{2}{c}{\textbf{2026}} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+\textbf{Predictor} & \textbf{Lead} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} \\
+\midrule
+M1 (physics) & same day & 0.86/0.21 & 0.96/0.38 & 0.92/0.20 & 0.97/0.29 \\
+ & 1 day & 0.65/0.14 & 0.93/0.26 & 0.95/0.22 & 1.00/0.35 \\
+ & 2 days & 0.70/0.11 & 0.89/0.24 & 0.93/0.29 & 0.95/0.41 \\
+XGBoost & same day & 0.84/0.16 & 0.98/0.41 & 0.85/0.15 & 0.97/0.31 \\
+ & 1 day & 0.60/0.13 & 0.91/0.25 & 0.90/0.19 & 1.00/0.31 \\
+ & 2 days & 0.61/0.10 & 0.89/0.20 & 0.88/0.27 & 0.97/0.37 \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v6_warning.png}
+\end{adjustwidth}
+\caption{Probability of detection (solid) and false-alarm ratio (dashed) of restriction-day warnings at the \qty{53}{\celsius} threshold, from archived Open-Meteo forecasts with MOS correction, for M1 driven by the forecast and for XGBoost: (\textbf{a}) 2025, (\textbf{b}) 2026 (May--August).\label{fig:warning}}
+\end{figure}
+
+\section{Discussion}\label{sec:discussion}
+
+The main finding of this study is that a rail-temperature model that performs well for ground-level track in Korea and Portugal cannot be applied unchanged to elevated track in a hot, dry city. On a viaduct, the concrete deck stores the strong irradiance, radiates heat to the underside of the rail and reflects part of the sunlight, and the rail sits in a sheltered layer with weak ventilation. Once these processes were represented physically, the bias of the published model was removed with parameters in plausible ranges ($\alpha \approx 0.89$, $\alpha_c \approx 0.65$, $f_w \approx 0.5$), the calibration transferred between years in both directions, and the reported \qty{65}{\celsius} fell within the out-of-sample interval. In contrast to the earlier parameterisation (Appendix~\ref{app:earlier}), no parameter lies at the edge of its prior, and the simulated deck surface, about \qty{10}{\celsius} above the air on the hottest day, is consistent with the slab-top temperatures of almost \qty{50}{\celsius} simulated for Chinese slab track \cite{zeng2018}. The Portuguese test shows at the same time that the model is not simply ``warmer everywhere'': its viaduct-specific terms over-predict ground-level track and must be switched off there. The posterior is nevertheless only weakly informative about the absorptivities, because a handful of exceedance days constrain the total heat gain rather than its individual sources.
+
+Two earlier conclusions had to be revised. The June restrictions, previously interpreted as precautionary, are now borderline, with probabilities of 0.6--0.7 of an exceedance; the reason is that the deck model stores heat over several days and therefore warms the rail more in a prolonged hot spell than the instantaneous deck excess used before. Secondly, the model implies tens of restriction days per summer instead of about 17. This number is consistent with the operator's own description of the restrictions as a seasonal regime \cite{qalampir2023} and as an open-ended daily rule from 15 July 2026 \cite{kun2026}, and with the end of the simulated hot hours before 18:00. It is, however, poorly constrained (12--90 days), because all eight calibration days are positive cases: the likelihood penalises a model that is too cold on these days but not one that is too warm on others. A single documented day of normal operation during a heatwave, or one season of restriction logs, would constrain the wind factor and narrow this interval far more than additional positive days.
+
+The machine-learning results should be interpreted with care, because the emulators were trained on simulated temperatures and their scores measure agreement with the physical model rather than accuracy with respect to the real rail. Nevertheless, three conclusions are supported. First, solar information is indispensable, and satellite irradiance improves the emulation considerably; the empirical rules based on air temperature alone are far less accurate. Secondly, the year-blocked design with leave-one-year-out tuning showed that the models generalise to unseen seasons, whereas a random hourly split gave an optimistic picture. Thirdly, the warning experiment with archived forecasts showed that a one-day-ahead warning with a hit rate above 90\% is possible at the cost of about one false alarm in four warnings, provided that the forecast-driven predictions are corrected with a season of past data. The current rule restricts traffic about three times longer than the rail is predicted to exceed \qty{55}{\celsius}; hourly, forecast-based restrictions, similar to the sensor-based approach adopted by Network Rail \cite{networkrail2025}, could reduce passenger delays considerably once the model has been validated with measurements. A measurement plan for this validation is outlined in Appendix~\ref{app:plan}.
+
+The results are subject to the following limitations, ordered by their likely effect on the conclusions.
+\begin{enumerate}
+\item No measured rail or deck temperatures from Tashkent were available. The model was calibrated on eight reported days, of which three were inferred and only one includes a rail temperature, so the absolute accuracy of the simulated temperatures cannot be quantified, and the agreement in Tables~\ref{tab:eventval} and \ref{tab:sens} demonstrates consistency rather than accuracy.
+\item Only positive events were available. Without documented days of normal operation, false alarms of the model cannot be detected, which is the main reason for the wide interval of the restriction frequency and for the weak constraint on the absorptivities.
+\item The calibrated wind factor and deck reflection are specific to the viaduct, as shown by the Portuguese test, and the model was not tested on a measured viaduct. The rail profile (R65), the slab properties, the rail emissivity and the representation of the line by four azimuth classes are assumptions, and the shading by station roofs, parapets or noise barriers was neglected.
+\item NASA POWER represents averages over grid cells of roughly \qty{50}{\km}. Its daily maximum air temperature was on average \qty{0.65}{\celsius} lower than at the station; correcting this offset added two to five restriction days per summer. Satellite irradiance was only available until August 2026, and 2025 was largely a period without service on the ring line.
+\item The emulators and the warning system were evaluated against simulated temperatures. The forecast experiment used one grid point, a single MOS season (2024) and one deterministic forecast per lead time; their real-world skill can only be determined with measured rail temperatures.
+\item The warming scenarios add a uniform temperature offset and do not represent changes in irradiance, humidity or the frequency of heatwaves, and the thermal-force estimate assumes a fully restrained rail and unknown fixing temperatures; neither is a substitute for a climate projection or a buckling analysis.
+\end{enumerate}
+
+\section{Conclusions}\label{sec:conclusion}
+
+This study evaluated a published rail-temperature model on the elevated lines of the Tashkent Metro and calibrated a physically extended model on speed restrictions reported by the operator. With its published parameters, the CNU model underestimates the rail temperature on the viaducts by about \qtyrange{10}{15}{\celsius} and misses all eight reported restriction days. A heat balance that adds diffuse irradiance, a cold sky, a one-dimensional concrete deck and the irradiance reflected by it, with a sky-view share derived from the rail geometry, removes this bias with physically plausible parameters; calibrated on the events of one year, it predicts the restriction days of the other year, and its viaduct-specific terms are not supported for ground-level track. The calibrated model implies a median of 44 restriction days per summer in 2021--2025, with a wide 90\% interval of 12--90 days, about ten additional days per degree of warming, and exceedances only between 09:00 and 18:00. Machine-learning emulators trained on 2022--2024 with a leakage-free, year-blocked design reproduce the physical model in the unseen summers 2021, 2025 and 2026 with an RMSE of \qtyrange{0.54}{0.88}{\celsius} (SVR, XGBoost and the neural network) when satellite irradiance is included, against more than \qty{9}{\celsius} for the empirical rules; the choice of features matters significantly more than the choice of algorithm, and a random hourly split understates the error by up to 19\%.Driven by archived weather forecasts and corrected with one season of data, both the physical model and an emulator warned of restriction days one day ahead with hit rates above 90\% and false-alarm ratios of about 0.25--0.35 at a \qty{53}{\celsius} threshold. The most valuable next steps are measurements of rail and deck temperatures and of the wind at rail level on the ring line, the acquisition of daily restriction logs including days of normal operation, and the recalibration of the model with these data.
