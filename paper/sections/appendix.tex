@@ -1,0 +1,43 @@
+% ============================================================
+% Appendices
+% ============================================================
+\appendixtitles{yes}
+\appendixstart
+\appendix
+
+\section{Earlier Deck Parameterisation}\label{app:earlier}
+
+An earlier version of this study represented the deck by an empirical excess temperature, $T_\mathrm{deck} = T_a + \beta G_h$, and fitted $F_\mathrm{up}$. Calibrated on the same events, it gave $\beta = 0.041$ (0.024--0.049) at the edge of its prior, implying a deck about \qty{37}{\celsius} warmer than the air at \qty{900}{\W\per\m\squared}, which is implausible for concrete, together with 17 restriction days per summer (6--31) and probabilities of only 0.07--0.09 for the June days. The slab model replaces $\beta$ with the interpretable deck absorptivity $\alpha_c$, adds the reflected irradiance and the heat storage of the deck over several days, and derives $F_\mathrm{up}$ from the geometry; these changes explain the higher number of restriction days and the revised interpretation of the June days.
+
+\section{Measurement Plan for Summer 2027}\label{app:plan}
+
+Two elevated sites of contrasting orientation (north-west--south-east and north--south) are proposed, each with contact sensors on the web and foot of one rail ($\pm\qty{0.5}{\celsius}$, \qty{10}{\minute} logging, May--September), a surface sensor on the deck, and a shielded air-temperature sensor and anemometer at \qty{0.5}{\m} above the deck; one site also needs a pyranometer. Together with the operator's daily restriction log, including days of normal operation, these data would allow $\alpha$, $\alpha_c$ and $f_w$ to be estimated separately, M1 and the emulators to be recalibrated on measured temperatures, and the one-day-ahead warning to be tested against real decisions.
+
+\section{Nomenclature}\label{app:nomenclature}
+
+\begin{table}[H]
+\caption{Symbols.\label{tab:nomenclature}}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Unit} \\
+\midrule
+$A$, $P$ & Rail cross-section and exposed perimeter & \unit{\m\squared}, \unit{\m} \\
+$A_s$ & Rail area per unit length in the direct beam & \unit{\m} \\
+$c_p$, $\rho$ & Specific heat and density of steel & \unit{\joule\per\kg\per\kelvin}, \unit{\kg\per\cubic\m} \\
+$E$, $\alpha_T$ & Young's modulus and expansion coefficient of steel & \unit{\pascal}, \unit{\per\kelvin} \\
+$F_\mathrm{up}$ & Share of the perimeter viewing the sky & -- \\
+$f_w$ & Rail-level to \qty{10}{\m} wind-speed ratio & -- \\
+$G_b$, $G_d$, $G_h$ & Direct normal, diffuse and global irradiance & \unit{\W\per\m\squared} \\
+$h$ & Convective heat-transfer coefficient & \unit{\W\per\m\squared\per\kelvin} \\
+$L_\downarrow$ & Downward longwave radiation & \unit{\W\per\m\squared} \\
+$T$, $T_a$ & Rail and air temperature & \unit{\celsius} \\
+$T_\mathrm{deck}$, $T_\mathrm{sky}$ & Deck-surface and sky temperature & \unit{\kelvin} \\
+$T_\mathrm{fix}$ & Fixing (stress-free) temperature & \unit{\celsius} \\
+$v$ & Wind speed at \qty{10}{\m} & \unit{\m\per\s} \\
+$\alpha$, $\alpha_c$ & Solar absorptivity of rail and deck & -- \\
+$\varepsilon_r$, $\varepsilon_a$ & Emissivity of rail and surroundings & -- \\
+$\sigma$ & Stefan--Boltzmann constant & \unit{\W\per\m\squared\per\kelvin\tothe{4}} \\
+$s$, $\tau$ & Widths of the likelihood terms & \unit{\kelvin} \\
+\bottomrule
+\end{tabularx}
+\end{table}

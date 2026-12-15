@@ -1,0 +1,22 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm, font=\footnotesize,
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=8mm, text width=23mm, fill=#1},
+  box/.default=white, >={Stealth[length=1.8mm]}]
+  \node[box=gray!10] (news) {Reported restrictions\\2021--2026 (news)};
+  \node[box=gray!10, right=of news] (nasa) {NASA POWER\\2021--2026, hourly};
+  \node[box=gray!10, right=of nasa] (stn) {Station 38457\\2023--2025};
+  \node[box=gray!10, right=of stn] (om) {Open-Meteo forecasts\\2024--2026};
+  \node[box=orange!15, below=7mm of nasa, xshift=-17mm] (m1) {Viaduct model M1\\(rail + slab deck)};
+  \node[box=orange!15, below=7mm of stn] (m0) {Published model M0\\(evaluation)};
+  \node[box=orange!15, below=of m1] (cal) {Event calibration\\5000 samples};
+  \node[box=blue!8, left=of cal] (val) {Hold-out years,\\June days, Portugal};
+  \node[box=blue!8, below=of cal] (risk) {Restriction days,\\warming, map, force};
+  \node[box=blue!8, right=of risk] (ml) {ML emulators\\train 2022--24, test 2021/25/26};
+  \node[box=blue!8, right=of ml] (ew) {Early warning,\\lead 0--2 days};
+  \draw[->] (news) |- (cal); \draw[->] (nasa) -- (m1); \draw[->] (stn) -- (m0);
+  \draw[->] (m1) -- (cal); \draw[->] (cal) -- (val); \draw[->] (cal) -- (risk);
+  \draw[->] (cal.east) -| (ml.north); \draw[->] (ml) -- (ew); \draw[->] (om) |- (ew.north east);
+\end{tikzpicture}
+\caption{Workflow of the study. Grey: data; orange: physical models and calibration; blue: tests and applications. Each arrow passes information only forward in time or to held-out data.\label{fig:flow}}
+\end{figure}

@@ -1,9 +1,19 @@
-%=================================================================
+% =================================================================
+%  How Hot Do the Rails of the Tashkent Metro Get?
+%  Manuscript for Applied Sciences (MDPI), LaTeX template v. MDPI
+%
+%  Structure:  main.tex            front matter and back matter (edit here)
+%              sections/*.tex      one file per section
+%              references.tex      reference list
+%              figures/            figures (flowchart.tex and schematic.tex are TikZ)
+%              Definitions/        MDPI class files (do not modify)
+%  Compile:    pdfLaTeX, twice
+% =================================================================
 \documentclass[applsci,article,submit,moreauthors]{Definitions/mdpi}
-% The journal option can be changed (e.g., infrastructures, sensors, futuretransp).
+% Journal option: change "applsci" for another MDPI journal (e.g., sensors, infrastructures).
 
-%=================================================================
-% MDPI internal commands - do not modify
+% =================================================================
+% MDPI internal commands (do not modify)
 \firstpage{1}
 \makeatletter
 \setcounter{page}{\@firstpage}
@@ -18,25 +28,27 @@
 \dateaccepted{ }
 \datepublished{ }
 
-%=================================================================
+% =================================================================
+% Additional packages
 \usepackage[detect-all]{siunitx}
 \sisetup{range-phrase=--, range-units=single, per-mode=symbol}
 \usetikzlibrary{arrows.meta,decorations.pathmorphing,calc,positioning}
 
-%=================================================================
+% =================================================================
+% Title, authors and abstract
 \Title{How Hot Do the Rails of the Tashkent Metro Get? Testing a Physical Rail-Temperature Model and Calibrating It with Reported Speed Restrictions}
 
 % Author ORCID: enter ID or remove the command
 %\newcommand{\orcidauthorA}{0000-0000-0000-000X}
 
-\Author{Akbar Abrorov \textsuperscript{1,}* and Supervisor Firstname Lastname \textsuperscript{1}}
+\Author{[Firstname Lastname] \textsuperscript{1,}* and [Supervisor Firstname Lastname] \textsuperscript{1}}
 
-\AuthorNames{Akbar Abrorov and Supervisor Firstname Lastname}
+\AuthorNames{[Firstname Lastname] and [Supervisor Firstname Lastname]}
 
 \address{%
-\textsuperscript{1} \quad Freshman Academy, Tashkent, Uzbekistan; e-abrorovakbar65@gmail.com}
+\textsuperscript{1} \quad [School / Institution], Tashkent, Uzbekistan; [e-mail]}
 
-\corres{Correspondence: abrorovakbar65@gmail.com}
+\corres{Correspondence: [e-mail]}
 
 \abstract{Speed restrictions on the elevated Tashkent Metro apply when the rail temperature exceeds 55~\textdegree C, but they follow a fixed rule, and no rail-temperature model has been evaluated in Central Asia. The physical model of Chungnam National University (CNU) was tested with station and NASA POWER data for 2021--2026. With its published parameters, it underestimated the rail temperature by 10--15~\textdegree C and missed all eight reported restriction days. A viaduct model with diffuse irradiance, a cold sky and a one-dimensional concrete deck that heats and reflects onto the rail removed this bias with plausible parameters; calibrated only on the 2022 events, it gave probabilities above 0.99 of exceeding 55~\textdegree C on all four 2026 restriction days, while its viaduct terms did not fit ground-level track. The model implies a median of 44 restriction days per summer (90\% interval 12--90), about ten more per degree of warming. Machine-learning emulators trained on 2022--2024 reproduced the unseen years with an RMSE of 0.54--0.88~\textdegree C when satellite irradiance was included, whereas random hourly splits understated the error by up to 19\%. With archived forecasts, restriction days were warned one day ahead with hit rates above 90\%. In situ measurements are required to confirm these indirect results.}
 
@@ -44,9 +56,16 @@
 
 \begin{document}
 
-\input{body}
+% ---- Main text ----
+\input{sections/01_introduction}
+\input{sections/02_methods}
+\input{sections/03_results}
+\input{sections/04_discussion}
+\input{sections/05_conclusions}
 
 \vspace{6pt}
+
+% ---- Back matter ----
 
 \authorcontributions{Conceptualization, [A.A.] and [B.B.]; methodology, [A.A.]; software, [A.A.]; validation, [A.A.]; formal analysis, [A.A.]; data curation, [A.A.]; writing---original draft preparation, [A.A.]; writing---review and editing, [B.B.]; visualization, [A.A.]; supervision, [B.B.]. All authors have read and agreed to the published version of the manuscript.}
 
@@ -66,24 +85,20 @@ The following abbreviations are used in this manuscript:
 \begin{tabular}{@{}ll}
 CNU & Chungnam National University \\
 CWR & Continuous welded rail \\
-DM & Diebold--Mariano (test) \\
 FAR & False-alarm ratio \\
 ML & Machine learning \\
-MOS & Model output statistics \\
-OSM & OpenStreetMap \\
 POD & Probability of detection \\
-PR2 & Second-order polynomial regression \\
 RMSE & Root-mean-square error \\
-RTPM & Rail-temperature prediction model \\
 SVR & Support vector regression
 \end{tabular}
 }
 
-\input{appendix}
+% ---- Appendices ----
+\input{sections/appendix}
 
 \begin{adjustwidth}{-\extralength}{0cm}
 \reftitle{References}
-\input{refs}
+\input{references}
 \PublishersNote{}
 \end{adjustwidth}
 \end{document}

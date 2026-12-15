@@ -1,0 +1,19 @@
+% ============================================================
+% Section 4: Discussion
+% ============================================================
+\section{Discussion}\label{sec:discussion}
+
+A rail-temperature model that is accurate for ground-level track cannot be transferred unchanged to elevated track in a hot, dry city. On the Tashkent viaducts, the concrete deck stores and reflects solar energy and the rail sits in a sheltered layer. Once these processes are represented, the bias of the published model disappears with plausible parameters, the calibration transfers between years in both directions, and the reported \qty{65}{\celsius} lies within the out-of-sample interval. The simulated deck, about \qty{10}{\celsius} above the air on the hottest day, is consistent with slab-top temperatures of almost \qty{50}{\celsius} simulated for Chinese slab track \cite{zeng2018}, and the falsification test shows that the viaduct terms are not a general warm bias.
+
+The implied tens of restriction days per summer agree with the operator's description of restrictions as a seasonal regime \cite{qalampir2023} and as an open-ended daily rule from 15 July 2026 \cite{kun2026}. The number is nevertheless poorly constrained, because all calibration events are positive: the likelihood penalises a model that is too cold on restriction days but not one that is too warm on other days. One season of daily restriction logs, including days of normal operation, would narrow the interval far more than additional positive events. The ML results show that the choice of features, not of the algorithm, determines accuracy, and that random hourly splits give an optimistic picture. Operationally, forecast-based, hour-by-hour restrictions could replace the current blanket rule, which lasts about three times longer than the predicted exceedances, once the model has been validated with measurements.
+
+The results are subject to the following limitations, ordered by their likely effect:
+\begin{enumerate}
+\item No measured rail or deck temperatures from Tashkent were available. The calibration rests on eight reported days, three of them inferred, so the agreement shown demonstrates consistency rather than accuracy.
+\item Without negative events, the restriction frequency and the two absorptivities are weakly constrained.
+\item The wind shelter and deck reflection are viaduct-specific and were not tested on a measured viaduct; the rail profile, slab properties and four-azimuth representation are assumptions, and shading by structures was neglected.
+\item NASA POWER represents grid-cell averages of about \qty{50}{\km}; its satellite irradiance ended in August 2026, and the ring line was largely closed for renewal in 2025.
+\item The ML and warning scores measure agreement with M1, not with the real rail; the warning used one grid point and one correction season.
+\item The warming scenarios are uniform offsets, and the force estimate assumes a fully restrained rail and unknown fixing temperatures.
+\end{enumerate}
+A measurement campaign that addresses the first two limitations is outlined in Appendix~\ref{app:plan}.
