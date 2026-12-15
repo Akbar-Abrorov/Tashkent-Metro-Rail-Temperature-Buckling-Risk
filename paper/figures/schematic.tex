@@ -1,0 +1,18 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95, >={Stealth[length=2.2mm]}, font=\small]
+  \fill[gray!25] (-4.5,-0.8) rectangle (4.5,0);
+  \draw[gray!60] (-4.5,0) -- (4.5,0);
+  \node[black!75, anchor=center] at (0,-0.4) {concrete slab: 1-D conduction, absorbs $\alpha_c G_h$};
+  \fill[gray!70!black] (-0.75,0) -- (0.75,0) -- (0.75,0.15) -- (0.12,0.35) -- (0.12,1.25) -- (0.38,1.35) -- (0.38,1.75) -- (-0.38,1.75) -- (-0.38,1.35) -- (-0.12,1.25) -- (-0.12,0.35) -- (-0.75,0.15) -- cycle;
+  \draw[orange!80!black, thick] (-3.4,3.4) circle (0.32);
+  \draw[->, orange!80!black, thick] (-3.0,3.0) -- (-0.5,1.85) node[pos=0.35, below left=0pt] {$\alpha A_s G_b$};
+  \draw[->, orange!60!black, dashed] (-0.15,3.5) -- (-0.15,1.9); \node[orange!60!black, above] at (-0.15,3.5) {diffuse $\alpha F_\mathrm{up} P G_d$};
+  \draw[->, orange!60!black, dashed] (1.9,0.3) -- (0.8,0.6) node[pos=0.0, right] {reflected $(1-\alpha_c) G_h$};
+  \draw[->, blue!70!black, decorate, decoration={snake, amplitude=0.6mm, segment length=2.5mm, post length=1.5mm}] (0.4,1.8) -- (2.0,3.1) node[right] {longwave to sky, $T_\mathrm{sky}$};
+  \draw[->, red!70!black, decorate, decoration={snake, amplitude=0.6mm, segment length=2.5mm, post length=1.5mm}] (-2.2,0.05) -- (-0.8,0.9);
+  \node[red!70!black, anchor=east] at (-2.0,0.75) {longwave from deck, $T_\mathrm{deck}$};
+  \draw[->, teal!70!black, thick] (0.5,1.2) -- (2.2,1.2) node[right] {convection $h(f_w v)(T-T_a)$};
+\end{tikzpicture}
+\caption{Energy exchanges of a rail on an elevated concrete viaduct in model M1 (Equation~(\ref{eq:ext})). The published CNU model (Equation~(\ref{eq:cnu})) contains only the direct beam, convection and longwave exchange with surroundings at air temperature.\label{fig:schematic}}
+\end{figure}

@@ -1,0 +1,180 @@
+% ============================================================
+% Section 3: Results
+% ============================================================
+\section{Results}\label{sec:results}
+
+\subsection{Published Model}
+
+M0 underestimates the rail temperature on the viaducts by about \qtyrange{10}{15}{\celsius}. Driven by station data for 2023--2025, it never exceeded \qty{50.8}{\celsius}, and on the 16 days with an air maximum of at least \qty{41}{\celsius} its mean daily maximum was \qty{47.8}{\celsius}. With NASA POWER forcing it stayed below \qty{55}{\celsius} on all eight restriction days (Table~\ref{tab:eventval}). On the measured Portuguese day, by contrast, M0 is accurate (peak \qty{53.5}{\celsius} against \qty{54.7}{\celsius} measured; RMSE \qty{2.7}{\celsius}), so the gap arises from the viaduct setting rather than from the formulation.
+
+\subsection{Calibrated Viaduct Model}
+
+The calibrated parameters are physically plausible and none lies at the edge of its prior (Table~\ref{tab:posterior}, Figure~\ref{fig:posterior}). The reported days constrain mainly the wind factor ($f_w \approx 0.5$), whereas both absorptivities stay close to their priors; the events thus inform the combination of strong heating and weak ventilation rather than each process separately. On 22 July 2022 the deck surface reached \qty{54.0}{\celsius} (\qtyrange{49.2}{62.1}{\celsius}), about \qty{10}{\celsius} above the air and two hours after the irradiance peak, and the rail reached \qty{63.4}{\celsius}, about \qty{20}{\celsius} above the air (Figure~\ref{fig:diurnal}).
+
+\begin{table}[H]
+\caption{Posterior estimates of the M1 parameters (weighted median and 90\% interval).\label{tab:posterior}}
+\begin{tabularx}{\textwidth}{lCCC}
+\toprule
+\textbf{Parameter} & \textbf{All July Days} & \textbf{2022 Only} & \textbf{2026 Only} \\
+\midrule
+Rail absorptivity $\alpha$ & 0.89 (0.81--0.94) & 0.89 (0.81--0.94) & 0.88 (0.81--0.94) \\
+Wind factor $f_w$ & 0.49 (0.32--0.84) & 0.51 (0.32--0.87) & 0.56 (0.32--0.94) \\
+Deck absorptivity $\alpha_c$ & 0.65 (0.51--0.86) & 0.65 (0.51--0.86) & 0.67 (0.52--0.87) \\
+Effective sample size & 1442 & 1609 & 2040 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/fig3_posterior.jpg}
+\caption{Prior (grey) and posterior (orange) of the three calibrated parameters; lower panels show 1500 weighted resamples.\label{fig:posterior}}
+\end{figure}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_diurnal.jpg}
+\end{adjustwidth}
+\caption{(\textbf{a}) Global irradiance and (\textbf{b}) simulated deck and rail temperature (median and 5--95\% range of 1000 posterior draws) during the heatwave of 20--22 July 2022. The diamond marks the reported \qty{65}{\celsius}.\label{fig:diurnal}}
+\end{figure}
+
+\subsection{Validation}
+
+The calibration transfers between years (Table~\ref{tab:eventval}). Calibrated on 2022 alone, M1 gives probabilities of at least 0.997 that the rail exceeded \qty{55}{\celsius} on all four 2026 days; calibrated on 2026 alone, it predicts \qty{62.2}{\celsius} (\qtyrange{58.6}{67.0}{\celsius}) for 22 July 2022, an interval that contains the reported \qty{65}{\celsius}. The June days, never used for calibration, are borderline (probabilities 0.72 and 0.59): the restrictions are consistent with rail temperatures just above \qty{55}{\celsius}, but cannot be confirmed with confidence.
+
+\begin{table}[H]
+\caption{Daily maximum rail temperature (\unit{\celsius}) on the reported restriction days. Out of sample: July days predicted from the other year's events; June days were never used for calibration.\label{tab:eventval}}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Day} & $\boldsymbol{T_{a,\max}}$ & \textbf{M0} & \textbf{M1} & \textbf{M1 Out of Sample (90\%)} & $\boldsymbol{P(T>55\,^\circ\mathrm{C})}$ \\
+\midrule
+2021-06-02 & 36.4 & 42.0 & 56.5 & 56.5 (52.6--60.6) & 0.72 \\
+2022-06-27 & 39.6 & 44.5 & 55.5 & 55.5 (51.9--59.5) & 0.59 \\
+2022-07-20 & 41.9 & 48.7 & 59.0 & 57.9 (54.4--62.5) & 0.89 \\
+2022-07-22 & 43.6 & 52.2 & 63.4 & 62.2 (58.6--67.0) & 1.00 \\
+2026-07-15 & 41.4 & 48.9 & 60.8 & 60.5 (56.9--64.3) & 1.00 \\
+2026-07-16 & 43.0 & 50.8 & 62.5 & 62.3 (58.6--66.2) & 1.00 \\
+2026-07-17 & 44.2 & 50.8 & 61.3 & 61.0 (57.1--65.0) & 1.00 \\
+2026-07-19 & 46.2 & 53.3 & 65.3 & 65.1 (61.4--69.0) & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These conclusions are robust to the calibration assumptions (Table~\ref{tab:sens}): across all variants, the predicted maximum on 22 July 2022 stayed within \qtyrange{62.2}{64.8}{\celsius} and the lowest probability on any July day within 0.89--1.00. The June days are the most sensitive quantity, mainly depending on whether they are themselves included.
+
+\begin{table}[H]
+\caption{Sensitivity of the calibration.\label{tab:sens}}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Variant} & $\boldsymbol{T_{\mathrm{22\,Jul}}}$ (\unit{\celsius}) & \textbf{max} $\boldsymbol{P_\mathrm{June}}$ & \textbf{min} $\boldsymbol{P_\mathrm{July}}$ \\
+\midrule
+Base ($s = 1.5$, $\tau = 4$) & 63.4 & 0.72 & 0.98 \\
+$s = 0.75$ / $s = 3$ & 63.1 / 63.9 & 0.66 / 0.79 & 0.98 / 0.98 \\
+$\tau = 2$ / $\tau = 8$ & 64.2 / 63.0 & 0.89 / 0.64 & 1.00 / 0.96 \\
+Without the \qty{65}{\celsius} reading & 62.9 & 0.61 & 0.95 \\
+Only the reported day of 15 July 2026 & 63.3 & 0.69 & 0.97 \\
+June days also above \qty{55}{\celsius} & 64.8 & 0.95 & 1.00 \\
+Broad prior & 63.8 & 0.75 & 0.98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the falsification test on ground-level track, M1 with all viaduct terms over-predicted the measured peak (62--\qty{68}{\celsius} against \qty{54.7}{\celsius}, depending on whether the measured radiation is taken as global or direct). Without deck reflection and with the full \qty{10}{\m} wind ($f_w = 1$), it matched the measurement (peak \qty{57.3}{\celsius}, bias \qty{0.35}{\celsius}, RMSE \qty{3.1}{\celsius}). The wind shelter and deck reflection are therefore specific to the viaduct, while the rest of the model is not contradicted by the measurement.
+
+\subsection{Frequency of Restrictions}
+
+M1 implies a median of 44 restriction days per summer in 2021--2025, with a wide 90\% interval of 12--90 days (Table~\ref{tab:risk}, Figure~\ref{fig:risk}). Days above \qty{60}{\celsius} occur about five times per summer, and the annual maximum is \qtyrange{62}{65}{\celsius}. Every hour above \qty{55}{\celsius} falls between 09:00 and 18:00, consistent with the operator's practice of ending restrictions at 18:00. Warming adds about ten days per degree (median 10.4, 90\% interval 5.8--12.8), and raising the NASA POWER air temperature by \qty{0.65}{\celsius} adds two to five days. The rail exceeds \qty{55}{\celsius} for 131--267 hours per summer, whereas restricting every affected day from 05:00 to 18:00 amounts to 429--702 hours, about three times longer. Differences between orientations are small: north-west--south-east sections exceed \qty{55}{\celsius} on 42 days per summer and north--south sections on 37 (Figure~\ref{fig:map}).
+
+\begin{table}[H]
+\caption{Restriction days per summer simulated with M1 (median and 90\% interval of 1000 posterior draws); 2026 covers May--August.\label{tab:risk}}
+\begin{tabularx}{\textwidth}{lCCC}
+\toprule
+\textbf{Summer} & \textbf{Days $>$ 55 \unit{\celsius}} & \textbf{Days $>$ 60 \unit{\celsius}} & \textbf{Maximum (\unit{\celsius})} \\
+\midrule
+2021 & 51 (13--106) & 5 & 64.0 \\
+2022 & 40 (10--82) & 5 & 63.4 \\
+2023 & 42 (12--83) & 4 & 62.2 \\
+2024 & 33 (10--80) & 4 & 63.0 \\
+2025 & 51 (14--97) & 7 & 62.9 \\
+2026 & 54 (25--88) & 10 & 65.4 \\
+\midrule
+Mean 2021--2025 & 44 (12--90) & 5 (0--29) & -- \\
+Mean, $+1$ \unit{\celsius} / $+2$ \unit{\celsius} & 56 / 66 & 7 / 14 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{figures/fig6_risk.jpg}
+\end{adjustwidth}
+\caption{(\textbf{a}) Days per summer with rail temperature above \qty{55}{\celsius} for the present climate and with air temperature raised by 1 and \qty{2}{\celsius}; (\textbf{b}) distribution of these hours over the day.\label{fig:risk}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/fig7_map.jpg}
+\caption{Elevated track (OpenStreetMap) coloured by the median number of days per summer above \qty{55}{\celsius} for its orientation; underground lines in grey.\label{fig:map}}
+\end{figure}
+
+At the annual maximum, a restrained R65 rail carries a large compressive force (Table~\ref{tab:force}); each degree adds \qty{2.5}{\mega\pascal}, or about \qty{20}{\kilo\newton} per rail. Whether this margin is adequate depends on the operator's permissible temperature rise, which is not public.
+
+\begin{table}[H]
+\caption{Rise above the fixing temperature, axial stress and force per rail at the annual maximum (median / 95th percentile).\label{tab:force}}
+\begin{tabularx}{\textwidth}{CCCC}
+\toprule
+$\boldsymbol{T_\mathrm{fix}}$ (\unit{\celsius}) & $\boldsymbol{T_{\max} - T_\mathrm{fix}}$ (\unit{\celsius}) & \textbf{Stress (\unit{\mega\pascal})} & \textbf{Force (\unit{\kilo\newton})} \\
+\midrule
+25 & 38.5 / 42.5 & 95 / 105 & 788 / 871 \\
+30 & 33.5 / 37.5 & 83 / 93 & 686 / 769 \\
+35 & 28.5 / 32.5 & 71 / 81 & 583 / 666 \\
+40 & 23.5 / 27.5 & 58 / 68 & 481 / 564 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Machine Learning and Early Warning}
+
+Without solar information the emulators failed (RMSE above \qty{5}{\celsius}; empirical rules above \qty{9}{\celsius}). With the solar features of Hong et al. \cite{hong2021}, the best emulators reached 1.1--\qty{1.5}{\celsius}, and with satellite irradiance 0.54--\qty{0.88}{\celsius} (Table~\ref{tab:ml}). Each step was significant in all three test years (Diebold--Mariano, $p < 0.001$), whereas the algorithm mattered little: SVR and XGBoost did not differ significantly with the Hong et al. features ($p \ge 0.49$). Seed-to-seed variation was below \qty{0.11}{\celsius}. A random 70/30 hourly split understated the error on unseen years by up to 19\% (e.g., SVR: 1.04 versus \qty{1.28}{\celsius}), which confirms the leakage concern. All emulators flagged the four reported 2026 days (59.5--\qty{69.3}{\celsius}), but so did the weather-only model, so this check confirms consistency rather than ranking the models.
+
+\begin{table}[H]
+\caption{Test RMSE (\unit{\celsius}) against M1 in summers not used for training (95\% block-bootstrap interval).\label{tab:ml}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\begin{tabularx}{\fulllength}{lCCC}
+\toprule
+\textbf{Model and Features} & \textbf{2021} & \textbf{2025} & \textbf{2026 (May--Aug)} \\
+\midrule
+Rule $T_a + \qty{17}{\celsius}$ & 13.33 (13.09--13.54) & 13.29 (13.08--13.47) & 13.03 (12.86--13.18) \\
+Rule $1.5\,T_a$ & 9.14 (8.74--9.59) & 9.10 (8.73--9.52) & 9.32 (8.84--9.79) \\
+XGBoost, weather only & 5.72 (5.01--6.27) & 5.20 (4.75--5.64) & 5.76 (5.14--6.40) \\
+XGBoost, + solar features & 1.33 (1.04--1.51) & 1.07 (0.90--1.25) & 1.42 (1.12--1.67) \\
+SVR, + solar features & 1.34 (1.01--1.61) & 1.09 (0.89--1.27) & 1.47 (1.11--1.81) \\
+XGBoost, + satellite irradiance & 0.79 (0.70--0.87) & 0.68 (0.60--0.75) & 0.88 (0.75--1.00) \\
+SVR, + satellite irradiance & 0.71 (0.58--0.84) & 0.54 (0.46--0.63) & 0.76 (0.60--0.89) \\
+Neural network, + satellite irradiance & 0.72 (0.64--0.81) & 0.63 (0.56--0.72) & 0.82 (0.67--0.95) \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+With archived forecasts, forecast-driven M1 initially overestimated the daily maximum by 4.5--\qty{7.7}{\celsius}, mainly because the cloud-based sky is warmer than the satellite value. After the 2024 correction, the mean absolute error of the daily maximum was 2.0--\qty{3.0}{\celsius}, and both M1 and XGBoost warned one day ahead of 91--100\% of the restriction days at a \qty{53}{\celsius} threshold, with false-alarm ratios of 0.25--0.35 (Table~\ref{tab:warning}). All four reported 2026 restriction days were warned at every lead time.
+
+\begin{table}[H]
+\caption{Warning of restriction days from archived forecasts after correction (POD/FAR).\label{tab:warning}}
+\begin{tabularx}{\textwidth}{llCCCC}
+\toprule
+& & \multicolumn{2}{c}{\textbf{2025 (57 days)}} & \multicolumn{2}{c}{\textbf{2026 (60 days)}} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+\textbf{Predictor} & \textbf{Lead} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} \\
+\midrule
+M1 (physics) & same day & 0.86/0.21 & 0.96/0.38 & 0.92/0.20 & 0.97/0.29 \\
+ & 1 day & 0.65/0.14 & 0.93/0.26 & 0.95/0.22 & 1.00/0.35 \\
+XGBoost & same day & 0.84/0.16 & 0.98/0.41 & 0.85/0.15 & 0.97/0.31 \\
+ & 1 day & 0.60/0.13 & 0.91/0.25 & 0.90/0.19 & 1.00/0.31 \\
+\bottomrule
+\end{tabularx}
+\end{table}
