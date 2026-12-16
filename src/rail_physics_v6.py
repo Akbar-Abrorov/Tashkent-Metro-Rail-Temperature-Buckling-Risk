@@ -77,7 +77,7 @@ def deck_surface(df: pd.DataFrame, alpha_c, wind_factor, *, air_offset_c: float 
     idx = df.index.values
     newseg = np.r_[True, np.diff(idx).astype("timedelta64[s]").astype(float) > max_gap_h * 3600]
     dts = np.r_[3600.0, np.diff(idx).astype("timedelta64[s]").astype(float)]
-    dz = thickness / n
+    dz = thickness / (n - 1)  # n nodes span the slab; end nodes carry half cells
     C = rho * c * dz  # heat capacity per node (J/m2K); surface nodes half
     cap = np.full(n, C); cap[0] = cap[-1] = C / 2
     kd = k / dz

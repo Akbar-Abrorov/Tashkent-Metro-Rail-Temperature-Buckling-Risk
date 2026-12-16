@@ -27,15 +27,13 @@ Effective sample size & 1442 & 1609 & 2040 \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\linewidth]{figures/fig3_posterior.jpg}
+\includegraphics[width=0.62\linewidth]{figures/fig3_posterior.jpg}
 \caption{Prior (grey) and posterior (orange) of the three calibrated parameters; lower panels show 1500 weighted resamples.\label{fig:posterior}}
 \end{figure}
 
 \begin{figure}[H]
-\begin{adjustwidth}{-\extralength}{0cm}
 \centering
-\includegraphics[width=\linewidth]{figures/fig4_diurnal.jpg}
-\end{adjustwidth}
+\includegraphics[width=0.82\linewidth]{figures/fig4_diurnal.jpg}
 \caption{(\textbf{a}) Global irradiance and (\textbf{b}) simulated deck and rail temperature (median and 5--95\% range of 1000 posterior draws) during the heatwave of 20--22 July 2022. The diamond marks the reported \qty{65}{\celsius}.\label{fig:diurnal}}
 \end{figure}
 
@@ -161,20 +159,20 @@ Neural network, + satellite irradiance & 0.72 (0.64--0.81) & 0.63 (0.56--0.72) &
 \end{adjustwidth}
 \end{table}
 
-With archived forecasts, forecast-driven M1 initially overestimated the daily maximum by 4.5--\qty{7.7}{\celsius}, mainly because the cloud-based sky is warmer than the satellite value. After the 2024 correction, the mean absolute error of the daily maximum was 2.0--\qty{3.0}{\celsius}, and both M1 and XGBoost warned one day ahead of 91--100\% of the restriction days at a \qty{53}{\celsius} threshold, with false-alarm ratios of 0.25--0.35 (Table~\ref{tab:warning}). All four reported 2026 restriction days were warned at every lead time.
+Without correction, forecast-driven M1 overestimated the daily maximum by several degrees, mainly because the cloud-based sky is warmer than the satellite value. After the 2024 correction, the mean absolute error of the daily maximum was 1.9--\qty{3.0}{\celsius}, and both M1 and XGBoost warned one day ahead of 92--100\% of the restriction days at a \qty{53}{\celsius} threshold, with false-alarm ratios of 0.21--0.41 (Table~\ref{tab:warning}). All four reported 2026 restriction days were warned at every lead time.
 
 \begin{table}[H]
-\caption{Warning of restriction days from archived forecasts after correction (POD/FAR).\label{tab:warning}}
+\caption{Warning of restriction days from archived forecasts after correction (POD/FAR); M1 calibrated on 2022 only.\label{tab:warning}}
 \begin{tabularx}{\textwidth}{llCCCC}
 \toprule
-& & \multicolumn{2}{c}{\textbf{2025 (57 days)}} & \multicolumn{2}{c}{\textbf{2026 (60 days)}} \\
+& & \multicolumn{2}{c}{\textbf{2025 (53 days)}} & \multicolumn{2}{c}{\textbf{2026 (55 days)}} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-6}
 \textbf{Predictor} & \textbf{Lead} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} & \textbf{55 \unit{\celsius}} & \textbf{53 \unit{\celsius}} \\
 \midrule
-M1 (physics) & same day & 0.86/0.21 & 0.96/0.38 & 0.92/0.20 & 0.97/0.29 \\
- & 1 day & 0.65/0.14 & 0.93/0.26 & 0.95/0.22 & 1.00/0.35 \\
-XGBoost & same day & 0.84/0.16 & 0.98/0.41 & 0.85/0.15 & 0.97/0.31 \\
- & 1 day & 0.60/0.13 & 0.91/0.25 & 0.90/0.19 & 1.00/0.31 \\
+M1 (physics) & same day & 0.81/0.25 & 0.94/0.40 & 0.95/0.19 & 1.00/0.30 \\
+ & 1 day & 0.62/0.11 & 0.92/0.28 & 0.98/0.25 & 1.00/0.41 \\
+XGBoost & same day & 0.83/0.20 & 0.98/0.42 & 0.84/0.18 & 1.00/0.33 \\
+ & 1 day & 0.58/0.09 & 0.94/0.21 & 0.87/0.25 & 1.00/0.35 \\
 \bottomrule
 \end{tabularx}
 \end{table}

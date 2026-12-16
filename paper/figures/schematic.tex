@@ -5,7 +5,10 @@
   \draw[gray!60] (-4.5,0) -- (4.5,0);
   \node[black!75, anchor=center] at (0,-0.4) {concrete slab: 1-D conduction, absorbs $\alpha_c G_h$};
   \fill[gray!70!black] (-0.75,0) -- (0.75,0) -- (0.75,0.15) -- (0.12,0.35) -- (0.12,1.25) -- (0.38,1.35) -- (0.38,1.75) -- (-0.38,1.75) -- (-0.38,1.35) -- (-0.12,1.25) -- (-0.12,0.35) -- (-0.75,0.15) -- cycle;
+  \fill[yellow!70!orange] (-3.4,3.4) circle (0.32);
   \draw[orange!80!black, thick] (-3.4,3.4) circle (0.32);
+  \foreach \ang in {0,45,...,315} \draw[orange!80!black, thick] ($(-3.4,3.4)+(\ang:0.42)$) -- ($(-3.4,3.4)+(\ang:0.62)$);
+  \node[orange!80!black, font=\small\bfseries] at (-3.4,2.55) {Sun};
   \draw[->, orange!80!black, thick] (-3.0,3.0) -- (-0.5,1.85) node[pos=0.35, below left=0pt] {$\alpha A_s G_b$};
   \draw[->, orange!60!black, dashed] (-0.15,3.5) -- (-0.15,1.9); \node[orange!60!black, above] at (-0.15,3.5) {diffuse $\alpha F_\mathrm{up} P G_d$};
   \draw[->, orange!60!black, dashed] (1.9,0.3) -- (0.8,0.6) node[pos=0.0, right] {reflected $(1-\alpha_c) G_h$};
